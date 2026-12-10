@@ -42,7 +42,7 @@ export default function App() {
           className="mosaic"
           aria-hidden="true"
         />
-        <Opening />
+        <Opening light={!backgroundLight} />
         {scenes.map((scene) => (
           <Scene
             key={scene.id}

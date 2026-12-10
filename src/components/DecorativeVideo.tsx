@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 export default function DecorativeVideo({
   name,
 }: {
-  name: 'censer' | 'candles'
+  name: 'candles'
 }) {
   const ref = useRef<HTMLVideoElement>(null)
   const [ready, setReady] = useState(false)

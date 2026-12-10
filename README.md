@@ -23,6 +23,10 @@ Link directly to a scene with `#annunciation`, `#visitation`, or `#nativity`.
 
 `src/animation/scenes.ts` controls the figures and the timing of each greeting. Durations are fractions of each scene’s scroll distance. `src/style.css` controls layout, typography, paper, and gilding. `src/components/Candlelight.tsx` uses the pointer or touch location to position the light on each visible surface. The greetings appear centered over the icons. With reduced motion, the greetings appear immediately and the videos display still images.
 
+## 3D censer
+
+The opening scene renders `public/art/censer.glb` with Three.js. Edit the swing and smoke in `src/components/Censer.tsx`. Candlelight mode enables the pointer-controlled light on the model. With reduced motion, the model and smoke hold still. If WebGL or model loading fails, the scene shows `public/art/censer-still.webp`.
+
 ## Build for the web
 
 ```sh

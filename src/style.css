@@ -26,17 +26,46 @@ body:has(.flame-cursor:not([hidden])) {
   cursor: none;
 }
 .flame-cursor {
-  --flame-tip-x: 44%;
-  --flame-tip-y: 6.5%;
+  --flame-base-x: 59%;
+  --flame-base-y: 92%;
   position: fixed;
   z-index: 40;
   top: 0;
   left: 0;
-  width: 32px;
+  width: 54px;
   height: auto;
   pointer-events: none;
-  transform-origin: var(--flame-tip-x) var(--flame-tip-y);
-  transition: rotate 150ms ease-out;
+  mask-image: radial-gradient(
+    ellipse 26% 44% at 51% 50%,
+    black 40%,
+    rgb(0 0 0 / 82%) 72%,
+    rgb(0 0 0 / 58%) 100%
+  );
+  filter: blur(0.65px);
+  transform-origin: var(--flame-base-x) var(--flame-base-y);
+  transition: rotate 55ms ease-out, scale 75ms ease-out;
+  animation: flame-cursor-flicker 2.3s ease-in-out infinite;
+}
+.flame-cursor.is-settling {
+  transition-duration: 220ms;
+}
+@keyframes flame-cursor-flicker {
+  0%, 100% {
+    transform: skewX(0deg) scale(1);
+    opacity: 1;
+  }
+  17%, 68% {
+    transform: skewX(-2deg) scale(1.04, 0.95);
+    opacity: 0.89;
+  }
+  28%, 79% {
+    transform: skewX(2deg) scale(0.96, 1.04);
+    opacity: 1;
+  }
+  48%, 91% {
+    transform: skewX(-0.8deg) scale(1.01, 0.98);
+    opacity: 0.96;
+  }
 }
 button {
   -webkit-tap-highlight-color: transparent;
@@ -233,21 +262,35 @@ button:focus-visible {
   visibility: hidden;
 }
 .censer {
+  position: absolute;
+  pointer-events: none;
   z-index: 3;
   top: 0;
+  /* Offset the camera's 3.2% headroom and tuck the chain above the viewport. */
+  translate: 0 calc(-3.2% - 4px);
   left: 5%;
   height: 62%;
   aspect-ratio: 720/1280;
-  transform-origin: 42% 0;
-  animation: censer-sway 5.8s ease-in-out infinite alternate;
 }
-@keyframes censer-sway {
-  from {
-    transform: rotate(-2deg);
-  }
-  to {
-    transform: rotate(2deg);
-  }
+.censer canvas,
+.censer img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.censer img {
+  object-fit: contain;
+}
+.censer canvas {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+.censer[data-ready='true'] canvas {
+  visibility: visible;
+}
+.censer[data-ready='true'] img {
+  visibility: hidden;
 }
 .scene {
   height: 177svh;
@@ -522,6 +565,7 @@ button:focus-visible {
   line-height: 1;
 }
 .gilded-icon,
+.censer,
 .movie,
 .prayer,
 .prayer-copy svg,

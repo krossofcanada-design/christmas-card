@@ -11,13 +11,14 @@ export default function Candlelight({ dimmed }: { dimmed: boolean }) {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
     const surfaces = Array.from(
       document.querySelectorAll<HTMLElement>(
-        '.cursor-light, .gilded-icon, .movie, .prayer, .gildable, .prayer-copy svg, .scroll-cue svg'
+        '.cursor-light, .gilded-icon, .censer, .movie, .prayer, .gildable, .prayer-copy svg, .scroll-cue svg'
       )
     )
     let x = window.innerWidth * 0.69
     let y = window.innerHeight * 0.48
     let frame = 0
     let settleTimer = 0
+    let lastPointerTime = 0
     let hasMoved = false
     function draw() {
       frame = 0
@@ -59,17 +60,26 @@ export default function Candlelight({ dimmed }: { dimmed: boolean }) {
           target.closest('button, a[href], input, select, textarea, [contenteditable]')
         )
       if (showFlame) {
-        const tilt =
-          flame.hidden || reducedMotion.matches
-            ? 0
-            : Math.max(-12, Math.min(12, (x - event.clientX) * 1.6))
-        flame.style.translate = `calc(${event.clientX}px - var(--flame-tip-x)) calc(${event.clientY}px - var(--flame-tip-y))`
+        const elapsed = Math.max(4, Math.min(24, event.timeStamp - lastPointerTime))
+        const moving = !flame.hidden && !reducedMotion.matches
+        const horizontalSpeed = moving ? (event.clientX - x) / elapsed : 0
+        const verticalSpeed = moving ? (event.clientY - y) / elapsed : 0
+        const tilt = Math.max(-24, Math.min(24, -horizontalSpeed * 24))
+        const stretch = Math.max(0.9, Math.min(1.14, 1 + verticalSpeed * 0.16))
+        lastPointerTime = event.timeStamp
+        flame.classList.remove('is-settling')
+        flame.style.translate = `calc(${event.clientX}px - var(--flame-base-x)) calc(${event.clientY}px - var(--flame-base-y))`
         flame.style.rotate = `${tilt}deg`
+        flame.style.scale = `1 ${stretch}`
         flame.hidden = false
         clearTimeout(settleTimer)
-        settleTimer = window.setTimeout(() => {
-          flame.style.rotate = '0deg'
-        }, 75)
+        if (tilt || stretch !== 1) {
+          settleTimer = window.setTimeout(() => {
+            flame.classList.add('is-settling')
+            flame.style.rotate = '0deg'
+            flame.style.scale = '1'
+          }, 45)
+        }
       } else {
         hideFlame()
       }
