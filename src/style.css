@@ -1,0 +1,580 @@
+:root {
+  font-family: 'Alegreya', Georgia, serif;
+  font-weight: 500;
+  font-synthesis: none;
+  --wine: #521f25;
+  --candlelight-brightness: 0.32;
+  --background-dimness: 0.74;
+  color: var(--wine);
+  background: #f4eddf;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background:
+    linear-gradient(#fbf8efc4, #f9f4e7a8),
+    url('/art/paper-grain.webp') repeat;
+}
+main {
+  isolation: isolate;
+}
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+button:focus-visible {
+  outline: 3px solid #a3631e;
+  outline-offset: 4px;
+}
+.opening {
+  display: grid;
+  justify-items: center;
+  position: relative;
+  height: min(100svh, 124.45vw);
+}
+.cover-art {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 135svh);
+  height: 100%;
+}
+.trinity {
+  --art-position: center top;
+  --edge-radius: 3px;
+  position: relative;
+  display: block;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  margin-inline: auto;
+  aspect-ratio: 1366 / 1700;
+}
+.trinity::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: var(--edge-radius);
+  box-shadow:
+    inset 0 0 clamp(12px, 2.1vw, 34px) rgb(52 29 15 / 45%),
+    inset 0 -6px clamp(10px, 1.4vw, 22px) rgb(52 29 15 / 28%);
+  pointer-events: none;
+}
+.trinity img {
+  border-radius: var(--edge-radius);
+  filter: drop-shadow(0 15px 14px rgb(48 32 19 / 65%));
+}
+.trinity::after {
+  border-radius: var(--edge-radius);
+}
+.background-dim,
+.cursor-light {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.background-dim {
+  z-index: 15;
+  background: rgb(37 18 12 / var(--background-dimness));
+}
+.cursor-light {
+  z-index: 30;
+  background: radial-gradient(
+    ellipse 340px 330px at var(--lx, 58%) var(--ly, 40%),
+    rgb(255 209 133 / var(--candlelight-brightness)) 0%,
+    rgb(255 188 73 / calc(var(--candlelight-brightness) * 0.6)) 28%,
+    rgb(255 155 36 / calc(var(--candlelight-brightness) * 0.22)) 57%,
+    transparent 100%
+  );
+  mix-blend-mode: screen;
+  animation: candle 1.83s ease-in-out infinite alternate;
+}
+@keyframes candle {
+  0%,
+  48%,
+  100% {
+    opacity: 0.94;
+  }
+  25%,
+  61% {
+    opacity: 0.85;
+  }
+  76% {
+    opacity: 1;
+  }
+}
+.scroll-cue {
+  position: fixed;
+  z-index: 10;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-width: 88px;
+  padding: 8px 16px;
+  border-radius: 50%;
+  background: rgb(74 4 4 / 50%);
+  color: #ffe0a0;
+  text-shadow:
+    0 1px 4px #211208,
+    0 0 10px #211208;
+  font-size: 1.2rem;
+  pointer-events: none;
+  animation: scroll-cue-enter 2s ease-out infinite;
+}
+@keyframes scroll-cue-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+  35%,
+  75% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+.scroll-cue svg {
+  width: 26px;
+  height: 34px;
+}
+.movie {
+  position: absolute;
+  pointer-events: none;
+}
+.movie img,
+.movie video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.movie video {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.movie video.playing {
+  opacity: 1;
+}
+.movie:has(.playing) img {
+  visibility: hidden;
+}
+.censer {
+  z-index: 3;
+  top: 0;
+  left: 5%;
+  height: 62%;
+  aspect-ratio: 720/1280;
+  transform-origin: 42% 0;
+  animation: censer-sway 5.8s ease-in-out infinite alternate;
+}
+@keyframes censer-sway {
+  from {
+    transform: rotate(-2deg);
+  }
+  to {
+    transform: rotate(2deg);
+  }
+}
+.scene {
+  height: 177svh;
+  position: relative;
+}
+.foedslen {
+  height: 183svh;
+}
+.stage {
+  position: relative;
+  height: 100svh;
+  min-height: 320px;
+  width: 100%;
+  overflow: hidden;
+  isolation: isolate;
+}
+.icon-field {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+.mosaic {
+  --border-width: clamp(18px, 4vw, 72px);
+  --border-offset: calc(var(--border-width) * -0.42);
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 50% 42%, #fff6d688, transparent 65%),
+    url('/art/mosaic.webp') center / cover no-repeat #e8dec7;
+}
+.mosaic::before,
+.mosaic::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: var(--border-width);
+  background: url('/art/border.webp') top / 100% auto repeat-y;
+  pointer-events: none;
+}
+.mosaic::before {
+  left: var(--border-offset);
+}
+.mosaic::after {
+  right: var(--border-offset);
+  transform: scaleX(-1);
+}
+.layer {
+  position: absolute;
+  pointer-events: none;
+}
+.gilded-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: var(--art-position, center);
+}
+.gilded-icon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mask: var(--gold-mask) var(--art-position, center) / contain no-repeat;
+  background: radial-gradient(
+    circle 195px at var(--gold-x, var(--lx, 50%)) var(--gold-y, var(--ly, 50%)),
+    #fff4c9dc,
+    #ffcc675c 48%,
+    transparent 100%
+  );
+  mix-blend-mode: screen;
+  animation: candle 1.83s ease-in-out infinite alternate;
+}
+.gabriel {
+  height: 99%;
+  width: 54%;
+  left: 0;
+  top: 0;
+  --art-position: right bottom;
+  transform-origin: center bottom;
+}
+.mary {
+  height: 95%;
+  width: 49%;
+  right: 0;
+  bottom: 0;
+  --art-position: left bottom;
+}
+.tree {
+  width: 21%;
+  height: 38%;
+  bottom: 0;
+  left: 23%;
+  opacity: 0.78;
+}
+.besoegelsen {
+  --meeting-x: 46%;
+  --mary-h: min(98vw, 79svh);
+  --elisabeth-h: calc(var(--mary-h) * 0.93);
+}
+.visitation-mary {
+  width: auto;
+  height: var(--mary-h);
+  left: calc(var(--meeting-x) - var(--mary-h) * 0.45);
+  top: calc(39% - var(--mary-h) * 0.355);
+}
+.elizabeth {
+  width: auto;
+  height: var(--elisabeth-h);
+  left: calc(var(--meeting-x) - var(--elisabeth-h) * 0.008);
+  top: calc(39% - var(--elisabeth-h) * 0.233);
+}
+.flower-left,
+.flower-right {
+  --flower-width: min(11vw, 14.65svh);
+  width: var(--flower-width);
+  aspect-ratio: 160 / 546;
+  bottom: 0;
+  left: calc(var(--flower-width) * -0.42);
+}
+.flower-right {
+  inset: 12% calc(var(--flower-width) * -0.42) auto auto;
+  transform: rotate(180deg);
+  --gold-x: calc(100% - var(--lx, 50%));
+  --gold-y: calc(100% - var(--ly, 50%));
+  --shadow-flip-x: -1;
+  --shadow-flip-y: -1;
+}
+.mountains,
+.mountains-right {
+  --mountain-width: min(52vw, 118svh);
+  --mountain-offset: max(
+    calc(var(--mountain-width) * 0.18),
+    calc(var(--mountain-width) - 37vw)
+  );
+  width: var(--mountain-width);
+  aspect-ratio: 650 / 858;
+  left: calc(-1 * var(--mountain-offset));
+  bottom: -10%;
+  opacity: 0.65;
+}
+.mountains-right {
+  inset: auto calc(-1 * var(--mountain-offset)) -10% auto;
+  transform: scaleX(-1);
+  --shadow-flip-x: -1;
+  --gold-x: calc(100% - var(--lx, 50%));
+}
+.besoegelsen :is(.mountains, .mountains-right) {
+  z-index: 1;
+}
+.foedslen :is(.nativity, .nativity-angel, .bethlehem-star) {
+  z-index: 1;
+}
+.nativity {
+  width: 80%;
+  height: 88%;
+  left: 10%;
+  bottom: 5%;
+  --art-position: center top;
+}
+.nativity-angel {
+  width: 31%;
+  height: 55%;
+  top: 0;
+  right: 1%;
+  --art-position: center top;
+}
+.bethlehem-star {
+  width: 23%;
+  height: 39%;
+  left: 4%;
+  top: 3%;
+}
+
+/* The film has transparent margins. Frame the visible brass stand, keeping its native proportions. */
+.candles {
+  z-index: 3;
+  left: 50%;
+  width: min(94%, 65svh);
+  translate: -50% 0;
+  aspect-ratio: 606 / 432;
+  bottom: 0;
+  overflow: hidden;
+}
+.candles img,
+.candles video {
+  position: absolute;
+  inset: -18.52% auto auto -8.75%;
+  width: 126.733%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+}
+.message-slot {
+  position: absolute;
+  z-index: 7;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.prayer {
+  --paper-art: url('/art/prayer-paper.webp');
+  --foil-art: url('/art/prayer-foil.png');
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  width: min(clamp(244px, 25vw, 320px), 90vw, 51svh);
+  aspect-ratio: 487 / 849;
+  text-align: center;
+  container-type: inline-size;
+}
+.paper {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--paper-art) center / contain no-repeat;
+}
+.foil {
+  position: absolute;
+  inset: 0;
+  mask: var(--foil-art) center / contain no-repeat;
+  background: radial-gradient(
+    circle 118px at var(--lx, 50%) var(--ly, 35%),
+    #fff8cd 0%,
+    #ffe496 29%,
+    #d5a653 56%,
+    #97652b 100%
+  );
+  animation: foil-glow 1.7s ease-in-out infinite alternate;
+}
+@keyframes foil-glow {
+  0%,
+  55%,
+  100% {
+    filter: brightness(1);
+  }
+  31%,
+  77% {
+    filter: brightness(1.17);
+  }
+}
+.prayer-copy {
+  position: relative;
+  padding: 12% 18%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.prayer-copy svg {
+  width: 24px;
+  height: 24px;
+  color: #956d31;
+  flex: none;
+  margin-bottom: 13px;
+}
+.prayer-copy p {
+  margin: 0;
+  color: #511e23;
+  font-size: clamp(0.875rem, 7.5cqw, 1.48rem);
+  line-height: 1.38;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.closing-mark {
+  margin-top: 11px;
+  color: #916d35;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.gilded-icon,
+.movie,
+.prayer,
+.prayer-copy svg,
+.scroll-cue svg {
+
+  --shadow-x: calc(var(--sx, 2px) * var(--shadow-flip-x, 1));
+  --shadow-y: calc(var(--sy, 5px) * var(--shadow-flip-y, 1));
+  filter: drop-shadow(var(--shadow-x) var(--shadow-y) 7px #30201385);
+}
+.censer,
+.candles {
+  filter: drop-shadow(
+    calc(var(--shadow-x) * 5.8)
+    calc(var(--shadow-y) * 5.8)
+    18px #302013a6
+  );
+}
+@media (min-width: 900px) and (orientation: landscape) {
+  .opening {
+    --trinity-width: min(94vw, 172svh);
+    height: calc(var(--trinity-width) * 1700 / 1366);
+  }
+  .cover-art {
+    width: var(--trinity-width);
+  }
+}
+@media (max-width: 700px) {
+  .censer {
+    left: 1%;
+    height: 54%;
+  }
+  .gabriel {
+    width: 83%;
+    height: 84%;
+    left: 0;
+    top: 3%;
+    --art-position: left top;
+  }
+  .mary {
+    width: 74%;
+    height: 82%;
+    right: 0;
+    bottom: 1%;
+    --art-position: right bottom;
+  }
+  .tree {
+    width: 37%;
+    height: 33%;
+    left: 0;
+    bottom: 0;
+  }
+  .nativity {
+    width: 100%;
+    height: 80%;
+    left: 0;
+    bottom: 6%;
+    --art-position: center bottom;
+  }
+  .bethlehem-star {
+    width: 36%;
+    height: 32%;
+    left: 1%;
+    top: 9%;
+  }
+  .nativity-angel {
+    width: 47%;
+    height: 44%;
+    top: 6%;
+    right: 0;
+  }
+  .mountains,
+  .mountains-right {
+    --mountain-width: min(78vw, 118svh);
+  }
+  .prayer {
+    width: min(75vw, 310px, 51svh);
+  }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  .prayer {
+    --paper-art: url('/art/prayer-wide.webp');
+    --foil-art: url('/art/prayer-wide-foil.png');
+    width: min(440px, 75vw, 155svh);
+    aspect-ratio: 620 / 300;
+  }
+  .prayer-copy {
+    padding: 8% 17%;
+  }
+  .prayer-copy svg,
+  .closing-mark {
+    display: none;
+  }
+  .prayer-copy p {
+    font-size: clamp(0.875rem, 4.5cqw, 1.1rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .scene {
+    height: auto;
+  }
+  .stage {
+    min-height: max(365px, 100svh);
+    height: auto;
+  }
+  .message-slot {
+    position: relative;
+    min-height: inherit;
+    padding: 52px 0;
+  }
+}
