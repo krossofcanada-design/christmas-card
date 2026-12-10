@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import Censer from './Censer'
 import GildedIcon from './GildedIcon'
 
-export default function Opening({ light }: { light: boolean }) {
+export default function Opening() {
   const [showScrollCue, setShowScrollCue] = useState(() => window.scrollY <= 0)
 
   useEffect(() => {
@@ -30,7 +30,7 @@ export default function Opening({ light }: { light: boolean }) {
           alt="Icon of the Trinity with three angels seated around a table."
           priority
         />
-        <Censer light={light} />
+        <Censer />
       </div>
       {showScrollCue && (
         <div className="scroll-cue">

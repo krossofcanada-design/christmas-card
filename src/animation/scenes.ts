@@ -67,7 +67,8 @@ export function setupScene(section: HTMLElement, id: SceneInfo['id']) {
           { opacity: 0, xPercent: 10, yPercent: -12, duration: 0.62 },
           0.04
         )
-        from('.candles', { opacity: 0, yPercent: -12, duration: 0.34 }, 0.43)
+        from('.candles', { opacity: 0, duration: 0.34 }, 0.43)
+        from('.nativity', { '--stand-glow-opacity': 0, duration: 0.34 }, 0.43)
       }
       const last = id === 'nativity'
       // `.fromTo()` sets both ends explicitly. Here the greeting fades from

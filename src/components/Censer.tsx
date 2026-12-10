@@ -40,16 +40,9 @@ function disposeModel(model: THREE.Object3D) {
   })
 }
 
-export default function Censer({ light }: { light: boolean }) {
+export default function Censer() {
   const holder = useRef<HTMLDivElement>(null)
-  const lightEnabled = useRef(light)
-  const invalidate = useRef<() => void>(() => {})
   const [ready, setReady] = useState(false)
-
-  useEffect(() => {
-    lightEnabled.current = light
-    invalidate.current()
-  }, [light])
 
   useEffect(() => {
     const element = holder.current!
@@ -124,20 +117,16 @@ export default function Censer({ light }: { light: boolean }) {
       suspension.rotation.z = swayAngle(time)
       suspension.rotation.y = turnAngle(time)
 
-      if (lightEnabled.current) {
-        const rect = canvas.getBoundingClientRect()
-        const x = hasPointer ? pointer.x : innerWidth * .69
-        const y = hasPointer ? pointer.y : innerHeight * .48
-        flameTarget.set(
-          THREE.MathUtils.lerp(camera.left, camera.right, (x - rect.left) / rect.width),
-          2.4 + THREE.MathUtils.lerp(camera.top, camera.bottom, (y - rect.top) / rect.height),
-          1.1,
-        )
-        flame.position.lerp(flameTarget, delta && !reducedMotion.matches ? 1 - Math.exp(-delta * 18) : 1)
-        flame.intensity = 8 * (1 + .11 * Math.sin(time * 11) + .06 * Math.sin(time * 23))
-      } else {
-        flame.intensity = 0
-      }
+      const rect = canvas.getBoundingClientRect()
+      const x = hasPointer ? pointer.x : innerWidth * .69
+      const y = hasPointer ? pointer.y : innerHeight * .48
+      flameTarget.set(
+        THREE.MathUtils.lerp(camera.left, camera.right, (x - rect.left) / rect.width),
+        2.4 + THREE.MathUtils.lerp(camera.top, camera.bottom, (y - rect.top) / rect.height),
+        1.1,
+      )
+      flame.position.lerp(flameTarget, delta && !reducedMotion.matches ? 1 - Math.exp(-delta * 18) : 1)
+      flame.intensity = 8 * (1 + .11 * Math.sin(time * 11) + .06 * Math.sin(time * 23))
 
       smoke.forEach((sprite, index) => {
         const lifetime = 3.8 + 0.35 * Math.sin(index * 2.4)
@@ -222,7 +211,6 @@ export default function Censer({ light }: { light: boolean }) {
       wake()
     }
 
-    invalidate.current = wake
     reducedMotion.addEventListener('change', synchronize)
     const sizeObserver = new ResizeObserver(resize)
     const visibilityObserver = new IntersectionObserver(([entry]) => {
@@ -253,7 +241,6 @@ export default function Censer({ light }: { light: boolean }) {
     return () => {
       disposed = true
       cancelAnimationFrame(frame)
-      invalidate.current = () => {}
       reducedMotion.removeEventListener('change', synchronize)
       sizeObserver.disconnect()
       visibilityObserver.disconnect()

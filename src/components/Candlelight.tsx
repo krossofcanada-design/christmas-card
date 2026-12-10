@@ -11,7 +11,7 @@ export default function Candlelight({ dimmed }: { dimmed: boolean }) {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
     const surfaces = Array.from(
       document.querySelectorAll<HTMLElement>(
-        '.cursor-light, .gilded-icon, .censer, .movie, .prayer, .gildable, .prayer-copy svg, .scroll-cue svg'
+        '.cursor-light, .gilded-icon, .censer, .candles, .prayer, .gildable, .prayer-copy svg, .scroll-cue svg'
       )
     )
     let x = window.innerWidth * 0.69

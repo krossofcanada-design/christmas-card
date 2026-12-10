@@ -1,0 +1,453 @@
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import * as THREE from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+
+function softenFlameMaterial(material: THREE.Material) {
+  material.transparent = true
+  material.opacity = 1
+  material.depthWrite = false
+  material.side = THREE.FrontSide
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = 'varying vec3 flameNormal;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nflameNormal = normalMatrix * normal;'
+    )
+    shader.fragmentShader = 'varying vec3 flameNormal;\n' + shader.fragmentShader.replace(
+      '#include <alphatest_fragment>',
+      'diffuseColor.a *= mix(0.24, 1.0, smoothstep(0.0, 0.52, abs(normalize(flameNormal).z)));\n#include <alphatest_fragment>'
+    )
+  }
+}
+
+function lightWax(material: THREE.Material, wickLights: THREE.Vector4[]) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.wickLights = { value: wickLights }
+    shader.vertexShader = 'varying vec3 waxPosition;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nwaxPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;'
+    )
+    shader.fragmentShader = `varying vec3 waxPosition;
+      uniform vec4 wickLights[${wickLights.length}];
+      ${shader.fragmentShader.replace('#include <emissivemap_fragment>', `
+        #include <emissivemap_fragment>
+        float wickLight = 0.0;
+        for (int i = 0; i < ${wickLights.length}; i++) {
+          vec3 offset = waxPosition - wickLights[i].xyz;
+          float falloff = max(0.0, 1.0 - dot(offset, offset) * 65.0);
+          wickLight += wickLights[i].w * falloff * falloff;
+        }
+        totalEmissiveRadiance += vec3(1.0, 0.43, 0.13) * min(wickLight, 1.0);
+      `)}
+    `
+  }
+}
+
+function makeLightStamp(reflected: boolean) {
+  const stamp = document.createElement('canvas')
+  stamp.width = stamp.height = 96
+  const context = stamp.getContext('2d')!
+  const glow = context.createRadialGradient(48, 48, 0, 48, 48, 48)
+  glow.addColorStop(0, reflected ? 'rgb(255 197 125 / 85%)' : 'rgb(255 245 215 / 96%)')
+  glow.addColorStop(0.10, reflected ? 'rgb(255 183 100 / 72%)' : 'rgb(255 200 114 / 66%)')
+  glow.addColorStop(0.23, reflected ? 'rgb(255 166 78 / 57%)' : 'rgb(255 169 73 / 36%)')
+  glow.addColorStop(0.52, reflected ? 'rgb(255 154 65 / 32%)' : 'rgb(255 148 60 / 19%)')
+  glow.addColorStop(0.76, 'rgb(255 138 46 / 7%)')
+  glow.addColorStop(1, 'rgb(255 138 46 / 0%)')
+  context.fillStyle = glow
+  context.fillRect(0, 0, 96, 96)
+  return stamp
+}
+
+function prepareLightLayer(context: CanvasRenderingContext2D, rect: DOMRect, scale: number) {
+  const width = Math.max(1, Math.round(rect.width * scale))
+  const height = Math.max(1, Math.round(rect.height * scale))
+  if (context.canvas.width !== width) context.canvas.width = width
+  if (context.canvas.height !== height) context.canvas.height = height
+  context.setTransform(scale, 0, 0, scale, 0, 0)
+  context.clearRect(0, 0, rect.width, rect.height)
+}
+
+function disposeStand(model: THREE.Object3D) {
+  const geometries = new Set<THREE.BufferGeometry>()
+  const materials = new Set<THREE.Material>()
+  const textures = new Set<THREE.Texture>()
+  const bitmaps = new Set<ImageBitmap>()
+
+  model.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return
+    geometries.add(object.geometry)
+    const meshMaterials = Array.isArray(object.material) ? object.material : [object.material]
+    meshMaterials.forEach((material) => materials.add(material))
+  })
+  materials.forEach((material) => {
+    for (const value of Object.values(material)) {
+      if (value instanceof THREE.Texture) textures.add(value)
+    }
+    material.dispose()
+  })
+  geometries.forEach((geometry) => geometry.dispose())
+  textures.forEach((texture) => {
+    if (typeof ImageBitmap !== 'undefined' && texture.image instanceof ImageBitmap) {
+      bitmaps.add(texture.image)
+    }
+    texture.dispose()
+  })
+  bitmaps.forEach((bitmap) => bitmap.close())
+}
+
+export default function CandleStand() {
+  const holder = useRef<HTMLDivElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const halosRef = useRef<HTMLCanvasElement>(null)
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    const element = holder.current!
+    const canvas = canvasRef.current!
+    const field = element.parentElement
+    const dimmer = document.querySelector<HTMLElement>('.cursor-light')
+    const haloCanvas = halosRef.current
+    const haloContext = halosRef.current?.getContext('2d')
+    const reflectionCanvas = field?.querySelector<HTMLCanvasElement>('.nativity-candle-light')
+    const reflectionContext = reflectionCanvas?.getContext('2d')
+    const haloStamp = haloContext && makeLightStamp(false)
+    const reflectionStamp = reflectionContext && makeLightStamp(true)
+    const projectedFlame = new THREE.Vector3()
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const pointer = new THREE.Vector2()
+    const camera = new THREE.OrthographicCamera(-1.115, 1.115, 1, -1, 0.1, 30)
+    camera.position.set(0, 1.12, 6)
+    camera.lookAt(0, 0.24, 0)
+    camera.updateMatrixWorld()
+
+    const scene = new THREE.Scene()
+    scene.environmentIntensity = 0.58
+    const key = new THREE.DirectionalLight(0xffe5c0, 2.25)
+    key.position.set(-3, 4, 5)
+    const rim = new THREE.DirectionalLight(0xffbd75, 0.9)
+    rim.position.set(3, 2, -3)
+    const candleFill = new THREE.PointLight(0xffb465, 0.65, 2)
+    candleFill.position.set(0, 0.72, 0.25)
+    const flame = new THREE.PointLight(0xffac59, 8, 7, 2)
+    scene.add(key, rim, candleFill, flame)
+
+    const lightPlane = new THREE.Plane().setFromNormalAndCoplanarPoint(
+      camera.getWorldDirection(new THREE.Vector3()),
+      new THREE.Vector3(0, 0.26, 1.4)
+    )
+    const ray = new THREE.Raycaster()
+    const projectedPointer = new THREE.Vector2()
+    const lightTarget = new THREE.Vector3()
+    let renderer: THREE.WebGLRenderer | undefined
+    let reflections: THREE.WebGLRenderTarget | undefined
+    let model: THREE.Object3D | undefined
+    let mixer: THREE.AnimationMixer | undefined
+    const flames: THREE.Mesh[] = []
+    const wickLights: THREE.Vector4[] = []
+    let started = false
+    let disposed = false
+    let visible = false
+    let contextAvailable = true
+    let painted = false
+    let hasPointer = false
+    let frame = 0
+    let previous = 0
+    let elapsed = 0
+
+    function setReflections() {
+      if (!renderer) return
+      reflections?.dispose()
+      const generator = new THREE.PMREMGenerator(renderer)
+      const room = new RoomEnvironment()
+      try {
+        reflections = generator.fromScene(room, 0.05)
+        scene.environment = reflections.texture
+      } finally {
+        room.dispose()
+        generator.dispose()
+      }
+    }
+
+    function revealCandleLight(
+      rect: DOMRect,
+      left: number,
+      right: number,
+      top: number,
+      bottom: number,
+      opacity: number
+    ) {
+      // The candle bank lifts the dimming layer around the wicks so the
+      // original artwork and wax show through at nearly full brightness.
+      const centerX = rect.left + (left + right) / 2
+      const centerY = rect.top + (top + bottom) / 2
+      const radiusX = (right - left) * 0.96 + 24
+      const radiusY = (bottom - top) * 0.93 + 55
+      const flicker = 0.025 + 0.027 * (1 + Math.sin(elapsed * 4.7))
+      const centerOpacity = 1 - opacity * (1 - flicker)
+      const edgeOpacity = 1 - opacity * 0.45
+      dimmer?.style.setProperty('--candle-stand-reveal',
+        `radial-gradient(ellipse ${radiusX}px ${radiusY}px at ${centerX}px ${centerY}px, rgb(0 0 0 / ${centerOpacity}) 51%, rgb(0 0 0 / ${edgeOpacity}) 77%, black 100%)`
+      )
+    }
+
+    function paintCandleLight(rect: DOMRect) {
+      const opacity = Number(getComputedStyle(element).opacity)
+      const reflectionRect = reflectionCanvas?.getBoundingClientRect()
+      if (haloCanvas && haloContext && field) {
+        // Place emitted light above the page dimmer. Clip it to the Nativity stage.
+        const fieldRect = field.getBoundingClientRect()
+        haloCanvas.style.translate = `${rect.left}px ${rect.top}px`
+        haloCanvas.style.width = `${rect.width}px`
+        haloCanvas.style.height = `${rect.height}px`
+        haloCanvas.style.clipPath = `inset(${Math.max(0, fieldRect.top - rect.top)}px 0 ${Math.max(0, rect.bottom - fieldRect.bottom)}px)`
+        haloCanvas.style.opacity = String(opacity)
+        haloCanvas.hidden = false
+        prepareLightLayer(haloContext, rect, Math.min(devicePixelRatio, 1.5))
+      }
+      if (reflectionContext && reflectionRect) prepareLightLayer(reflectionContext, reflectionRect, 0.5)
+      let left = Infinity
+      let right = -Infinity
+      let top = Infinity
+      let bottom = -Infinity
+      for (const [index, source] of flames.entries()) {
+        source.localToWorld(projectedFlame.set(0, 0.042, 0)).project(camera)
+        const x = (projectedFlame.x + 1) * rect.width / 2
+        const y = (1 - projectedFlame.y) * rect.height / 2
+        left = Math.min(left, x)
+        right = Math.max(right, x)
+        top = Math.min(top, y)
+        bottom = Math.max(bottom, y)
+        const phase = index * 2.39
+        const flicker = 0.78 + 0.13 * Math.sin(elapsed * 5.2 + phase)
+          + 0.08 * Math.sin(elapsed * 9.7 + phase * 0.61)
+        wickLights[index].w = flicker * 1.05
+
+        if (haloContext && haloStamp) {
+          const radius = rect.width * (0.039 + 0.007 * flicker)
+          haloContext.globalAlpha = flicker
+          haloContext.drawImage(haloStamp, x - radius, y - radius, radius * 2, radius * 2)
+        }
+        if (reflectionContext && reflectionRect && reflectionStamp) {
+          const radius = rect.width * (0.097 + 0.02 * flicker)
+          const iconX = rect.left + x - reflectionRect.left
+          const iconY = rect.top + y - reflectionRect.top - radius * 0.71
+          reflectionContext.globalAlpha = flicker * 0.88
+          reflectionContext.drawImage(reflectionStamp, iconX - radius, iconY - radius, radius * 2, radius * 2)
+        }
+      }
+      if (flames.length) revealCandleLight(rect, left, right, top, bottom, opacity)
+    }
+
+    function render(now: number) {
+      frame = 0
+      if (!renderer || !model) return
+      const rect = canvas.getBoundingClientRect()
+      if (!rect.width || !rect.height) return
+
+      const delta = previous ? Math.min((now - previous) / 1000, 0.05) : 0
+      previous = now
+      if (!motion.matches) {
+        elapsed += delta
+        mixer?.update(delta)
+      }
+
+      const x = hasPointer ? pointer.x : innerWidth * 0.69
+      const y = hasPointer ? pointer.y : innerHeight * 0.48
+      projectedPointer.set(((x - rect.left) / rect.width) * 2 - 1, 1 - ((y - rect.top) / rect.height) * 2)
+      ray.setFromCamera(projectedPointer, camera)
+      if (ray.ray.intersectPlane(lightPlane, lightTarget)) {
+        const ease = delta && !motion.matches ? 1 - Math.exp(-delta * 18) : 1
+        flame.position.lerp(lightTarget, ease)
+      }
+      flame.intensity = motion.matches
+        ? 8
+        : 8 * (1 + 0.11 * Math.sin(elapsed * 11) + 0.06 * Math.sin(elapsed * 23))
+      paintCandleLight(rect)
+      renderer.render(scene, camera)
+      if (!painted) {
+        painted = true
+        setReady(true)
+      }
+      if (!motion.matches) wake()
+    }
+
+    function wake() {
+      if (!frame && model && visible && !document.hidden && contextAvailable) {
+        frame = requestAnimationFrame(render)
+      }
+    }
+
+    function synchronize() {
+      if (visible && !document.hidden && contextAvailable) {
+        if (!model) {
+          const rect = canvas.getBoundingClientRect()
+          if (rect.width && rect.height) {
+            revealCandleLight(rect, rect.width * 0.1, rect.width * 0.9, rect.height * 0.08,
+              rect.height * 0.66, Number(getComputedStyle(element).opacity))
+          }
+        }
+        wake()
+      } else {
+        cancelAnimationFrame(frame)
+        frame = 0
+        previous = 0
+        if (haloCanvas) haloCanvas.hidden = true
+        dimmer?.style.removeProperty('--candle-stand-reveal')
+      }
+    }
+
+    function resize() {
+      const { clientWidth: width, clientHeight: height } = element
+      if (!renderer || !width || !height) return
+      const halfHeight = camera.right * height / width
+      camera.top = halfHeight
+      camera.bottom = -halfHeight
+      camera.updateProjectionMatrix()
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75))
+      renderer.setSize(width, height, false)
+      wake()
+    }
+
+    function start() {
+      started = true
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true })
+        renderer.toneMapping = THREE.ACESFilmicToneMapping
+        renderer.toneMappingExposure = 1.05
+        setReflections()
+      } catch (error) {
+        console.warn('Could not initialize the 3D candle stand.', error)
+        return // Keep the still image visible when WebGL setup fails.
+      }
+      resize()
+      new GLTFLoader().load('./art/orthodox-candle-stand.glb', (gltf) => {
+        if (disposed) {
+          disposeStand(gltf.scene)
+          return
+        }
+        model = gltf.scene
+        scene.add(model)
+        const softenedMaterials = new Set<THREE.Material>()
+        const waxMaterials = new Set<THREE.Material>()
+        model.traverse((object) => {
+          if (!(object instanceof THREE.Mesh)) return
+          const materials = Array.isArray(object.material) ? object.material : [object.material]
+          if (!/^Flame_\d+$/.test(object.name)) {
+            for (const material of materials) {
+              if (/^(Light )?Beeswax$|^Melted Wax$/.test(material.name)) waxMaterials.add(material)
+            }
+            return
+          }
+          for (const material of materials) {
+            if (softenedMaterials.has(material)) continue
+            softenFlameMaterial(material)
+            softenedMaterials.add(material)
+          }
+          flames.push(object)
+          const wick = object.getWorldPosition(new THREE.Vector3())
+          wickLights.push(new THREE.Vector4(wick.x, wick.y, wick.z, 0))
+        })
+        if (wickLights.length) waxMaterials.forEach((material) => lightWax(material, wickLights))
+        const clip = THREE.AnimationClip.findByName(gltf.animations, 'CandleFlicker')
+        if (clip) {
+          mixer = new THREE.AnimationMixer(model)
+          mixer.clipAction(clip).setEffectiveWeight(0.32).setEffectiveTimeScale(0.85).play()
+          mixer.update(0)
+        }
+        wake()
+      }, undefined, (error) => {
+        console.warn('Could not load the 3D candle stand.', error)
+        if (!disposed) setReady(false)
+      })
+    }
+
+    function track(clientX: number, clientY: number) {
+      pointer.set(clientX, clientY)
+      hasPointer = true
+      wake()
+    }
+
+    function trackPointer(event: PointerEvent) {
+      track(event.clientX, event.clientY)
+    }
+
+    function trackTouch(event: TouchEvent) {
+      const finger = event.touches[0]
+      if (finger) track(finger.clientX, finger.clientY)
+    }
+
+    function contextLost(event: Event) {
+      event.preventDefault()
+      contextAvailable = false
+      painted = false
+      if (reflectionCanvas) reflectionCanvas.width = 1
+      setReady(false)
+      synchronize()
+    }
+
+    function contextRestored() {
+      try {
+        setReflections()
+      } catch {
+        return
+      }
+      contextAvailable = true
+      wake()
+    }
+
+    const sizeObserver = new ResizeObserver(resize)
+    function refreshVisibility() {
+      const bounds = (field ?? element).getBoundingClientRect()
+      visible = bounds.bottom > 0 && bounds.top < innerHeight
+      if (visible && !started) start()
+      synchronize()
+    }
+
+    const visibilityObserver = new IntersectionObserver(refreshVisibility)
+    sizeObserver.observe(element)
+    visibilityObserver.observe(field ?? element)
+    window.addEventListener('pointermove', trackPointer, { passive: true })
+    window.addEventListener('pointerdown', trackPointer, { passive: true })
+    window.addEventListener('touchmove', trackTouch, { passive: true })
+    window.addEventListener('scroll', refreshVisibility, { passive: true })
+    document.addEventListener('visibilitychange', synchronize)
+    motion.addEventListener('change', synchronize)
+    canvas.addEventListener('webglcontextlost', contextLost)
+    canvas.addEventListener('webglcontextrestored', contextRestored)
+    return () => {
+      disposed = true
+      cancelAnimationFrame(frame)
+      sizeObserver.disconnect()
+      visibilityObserver.disconnect()
+      window.removeEventListener('pointermove', trackPointer)
+      window.removeEventListener('pointerdown', trackPointer)
+      window.removeEventListener('touchmove', trackTouch)
+      window.removeEventListener('scroll', refreshVisibility)
+      document.removeEventListener('visibilitychange', synchronize)
+      motion.removeEventListener('change', synchronize)
+      canvas.removeEventListener('webglcontextlost', contextLost)
+      canvas.removeEventListener('webglcontextrestored', contextRestored)
+      if (model) {
+        mixer?.stopAllAction()
+        mixer?.uncacheRoot(model)
+        disposeStand(model)
+      }
+      reflections?.dispose()
+      if (reflectionCanvas) reflectionCanvas.width = 1
+      renderer?.dispose()
+      dimmer?.style.removeProperty('--candle-stand-reveal')
+    }
+  }, [])
+
+  return (
+    <>
+      <div className="candles" ref={holder} data-ready={ready} aria-hidden="true">
+        <img src="./art/candles-still.webp" alt="" loading="lazy" />
+        <canvas ref={canvasRef} />
+      </div>
+      {createPortal(<canvas ref={halosRef} className="candle-halos" aria-hidden="true" hidden />, document.body)}
+    </>
+  )
+}

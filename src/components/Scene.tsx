@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { setupScene } from '../animation/scenes'
 import { type SceneInfo } from '../content/scenes'
 import { messages, messageLanguage } from '../content/messages'
-import DecorativeVideo from './DecorativeVideo'
+import CandleStand from './CandleStand'
 import GildedIcon from './GildedIcon'
 import { Star } from './Symbols'
 
@@ -60,8 +60,10 @@ function IconLayers({ id }: { id: SceneInfo['id'] }) {
       <Mountains />
       <Layer name="bethlehem-star" />
       <Layer name="nativity-angel" />
-      <Layer name="nativity" />
-      <DecorativeVideo name="candles" />
+      <GildedIcon className="layer nativity" file="nativity">
+        <canvas className="nativity-candle-light" aria-hidden="true" />
+      </GildedIcon>
+      <CandleStand />
     </>
   )
 }

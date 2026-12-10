@@ -155,12 +155,15 @@ button:focus-visible {
     rgb(22 10 2 / var(--background-dimness)) 55%,
     rgb(0 0 0 / var(--background-dimness)) 90%
   );
-  mask-image: radial-gradient(
-    var(--candlelight-reveal),
-    rgb(0 0 0 / var(--candlelight-flicker)) 25%,
-    rgb(0 0 0 / 40%) 60%,
-    black 100%
-  );
+  mask-image:
+    radial-gradient(
+      var(--candlelight-reveal),
+      rgb(0 0 0 / var(--candlelight-flicker)) 25%,
+      rgb(0 0 0 / 40%) 60%,
+      black 100%
+    ),
+    var(--candle-stand-reveal, linear-gradient(black, black));
+  mask-composite: intersect;
   mix-blend-mode: normal;
   animation: candle-reveal 2.7s ease-in-out infinite;
 }
@@ -238,28 +241,6 @@ button:focus-visible {
 .scroll-cue svg {
   width: 26px;
   height: 34px;
-}
-.movie {
-  position: absolute;
-  pointer-events: none;
-}
-.movie img,
-.movie video {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.movie video {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-}
-.movie video.playing {
-  opacity: 1;
-}
-.movie:has(.playing) img {
-  visibility: hidden;
 }
 .censer {
   position: absolute;
@@ -453,6 +434,17 @@ button:focus-visible {
   left: 10%;
   bottom: 5%;
   --art-position: center top;
+  --stand-glow-opacity: 1;
+}
+.nativity-candle-light {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mask: url('/art/nativity.webp') var(--art-position) / contain no-repeat;
+  opacity: calc(var(--stand-glow-opacity) * 0.51);
+  mix-blend-mode: screen;
 }
 .nativity-angel {
   width: 31%;
@@ -468,23 +460,44 @@ button:focus-visible {
   top: 3%;
 }
 
-/* The film has transparent margins. Frame the visible brass stand, keeping its native proportions. */
 .candles {
+  position: absolute;
+  pointer-events: none;
   z-index: 3;
   left: 50%;
   width: min(94%, 65svh);
   translate: -50% 0;
   aspect-ratio: 606 / 432;
-  bottom: 0;
+  bottom: -20px;
   overflow: hidden;
 }
-.candles img,
-.candles video {
+/* Crop the transparent margins of the fallback still. */
+.candles img {
   position: absolute;
   inset: -18.52% auto auto -8.75%;
   width: 126.733%;
   height: auto;
   aspect-ratio: 3 / 2;
+}
+.candles canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+}
+.candles[data-ready='true'] canvas {
+  visibility: visible;
+}
+.candle-halos {
+  position: fixed;
+  z-index: 16;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+.candles[data-ready='true'] img {
+  visibility: hidden;
 }
 .message-slot {
   position: absolute;
@@ -566,7 +579,7 @@ button:focus-visible {
 }
 .gilded-icon,
 .censer,
-.movie,
+.candles,
 .prayer,
 .prayer-copy svg,
 .scroll-cue svg {

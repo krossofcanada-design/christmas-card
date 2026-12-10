@@ -1,10 +1,11 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 type Props = {
   className: string
   file: string
   alt?: string
   priority?: boolean
+  children?: ReactNode
 }
 
 export default function GildedIcon({
@@ -12,6 +13,7 @@ export default function GildedIcon({
   file,
   alt = '',
   priority = false,
+  children,
 }: Props) {
   const mask = {
     '--gold-mask': `url("./art/${file}-gold.png")`,
@@ -27,6 +29,7 @@ export default function GildedIcon({
         loading={priority ? 'eager' : 'lazy'}
         fetchPriority={priority ? 'high' : undefined}
       />
+      {children}
     </div>
   )
 }
