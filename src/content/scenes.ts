@@ -2,12 +2,12 @@ import { messages } from './messages'
 
 export const scenes = [
   {
-    id: 'bebudelsen',
+    id: 'annunciation',
     art: 'The angel Gabriel appears to Mary, the Mother of God.',
   },
-  { id: 'besoegelsen', art: 'Mary and Elizabeth reach out to each other.' },
+  { id: 'visitation', art: 'Mary and Elizabeth reach out to each other.' },
   {
-    id: 'foedslen',
+    id: 'nativity',
     art: 'A star and an angel above the Nativity icon, with lit candles in front.',
   },
 ] as const satisfies ReadonlyArray<{ id: keyof typeof messages; art: string }>

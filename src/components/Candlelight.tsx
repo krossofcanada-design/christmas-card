@@ -63,7 +63,7 @@ export default function Candlelight({ dimmed }: { dimmed: boolean }) {
           flame.hidden || reducedMotion.matches
             ? 0
             : Math.max(-12, Math.min(12, (x - event.clientX) * 1.6))
-        flame.style.translate = `${event.clientX - 8}px ${event.clientY - 2}px`
+        flame.style.translate = `calc(${event.clientX}px - var(--flame-tip-x)) calc(${event.clientY}px - var(--flame-tip-y))`
         flame.style.rotate = `${tilt}deg`
         flame.hidden = false
         clearTimeout(settleTimer)

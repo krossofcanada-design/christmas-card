@@ -28,7 +28,7 @@ function Mountains() {
 }
 
 function IconLayers({ id }: { id: SceneInfo['id'] }) {
-  if (id === 'bebudelsen')
+  if (id === 'annunciation')
     return (
       <>
         <Layer
@@ -39,7 +39,7 @@ function IconLayers({ id }: { id: SceneInfo['id'] }) {
         <Layer name="mary" />
       </>
     )
-  if (id === 'besoegelsen')
+  if (id === 'visitation')
     return (
       <>
         <Layer
@@ -70,7 +70,7 @@ export default function Scene({ scene }: { scene: SceneInfo }) {
   useLayoutEffect(() => setupScene(section.current!, scene.id), [scene.id])
   return (
     <section
-      className={'scene ' + scene.id}
+      className={`scene scene-${scene.id}`}
       id={scene.id}
       ref={section}
     >

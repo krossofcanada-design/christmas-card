@@ -17,6 +17,8 @@ Open the local address that Vite displays. Scroll with your mouse, touchscreen, 
 
 Edit the three strings in `src/content/messages.ts`. Each key corresponds to one scene. The greetings are rendered as HTML text in Alegreya Medium. Change `messageLanguage` from `la` to `en` when you add English greetings.
 
+Link directly to a scene with `#annunciation`, `#visitation`, or `#nativity`.
+
 ## Animation and lighting
 
 `src/animation/scenes.ts` controls the figures and the timing of each greeting. Durations are fractions of each scene’s scroll distance. `src/style.css` controls layout, typography, paper, and gilding. `src/components/Candlelight.tsx` uses the pointer or touch location to position the light on each visible surface. The greetings appear centered over the icons. With reduced motion, the greetings appear immediately and the videos display still images.

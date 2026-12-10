@@ -26,14 +26,16 @@ body:has(.flame-cursor:not([hidden])) {
   cursor: none;
 }
 .flame-cursor {
+  --flame-tip-x: 44%;
+  --flame-tip-y: 6.5%;
   position: fixed;
   z-index: 40;
   top: 0;
   left: 0;
-  width: 18px;
+  width: 32px;
   height: auto;
   pointer-events: none;
-  transform-origin: 8px 2px;
+  transform-origin: var(--flame-tip-x) var(--flame-tip-y);
   transition: rotate 150ms ease-out;
 }
 button {
@@ -251,7 +253,7 @@ button:focus-visible {
   height: 177svh;
   position: relative;
 }
-.foedslen {
+.scene-nativity {
   height: 183svh;
 }
 .stage {
@@ -344,7 +346,7 @@ button:focus-visible {
   left: 23%;
   opacity: 0.78;
 }
-.besoegelsen {
+.scene-visitation {
   --meeting-x: 46%;
   --mary-h: min(98vw, 79svh);
   --elisabeth-h: calc(var(--mary-h) * 0.93);
@@ -396,10 +398,10 @@ button:focus-visible {
   --shadow-flip-x: -1;
   --gold-x: calc(100% - var(--lx, 50%));
 }
-.besoegelsen :is(.mountains, .mountains-right) {
+.scene-visitation :is(.mountains, .mountains-right) {
   z-index: 1;
 }
-.foedslen :is(.nativity, .nativity-angel, .bethlehem-star) {
+.scene-nativity :is(.nativity, .nativity-angel, .bethlehem-star) {
   z-index: 1;
 }
 .nativity {
