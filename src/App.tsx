@@ -39,13 +39,7 @@ export default function App() {
           />
         ))}
       </main>
-      {!backgroundLight && (
-        <div
-          className="background-dim"
-          aria-hidden="true"
-        />
-      )}
-      <Candlelight />
+      <Candlelight dimmed={!backgroundLight} />
     </>
   )
 }

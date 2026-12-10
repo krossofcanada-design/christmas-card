@@ -4,7 +4,7 @@
   font-synthesis: none;
   --wine: #521f25;
   --candlelight-brightness: 0.32;
-  --background-dimness: 0.74;
+  --background-dimness: 0.54;
   color: var(--wine);
   background: #f4eddf;
 }
@@ -21,6 +21,20 @@ body {
 }
 main {
   isolation: isolate;
+}
+body:has(.flame-cursor:not([hidden])) {
+  cursor: none;
+}
+.flame-cursor {
+  position: fixed;
+  z-index: 40;
+  top: 0;
+  left: 0;
+  width: 18px;
+  height: auto;
+  pointer-events: none;
+  transform-origin: 8px 2px;
+  transition: rotate 150ms ease-out;
 }
 button {
   -webkit-tap-highlight-color: transparent;
@@ -75,20 +89,14 @@ button:focus-visible {
 .trinity::after {
   border-radius: var(--edge-radius);
 }
-.background-dim,
 .cursor-light {
   position: fixed;
   inset: 0;
   pointer-events: none;
-}
-.background-dim {
-  z-index: 15;
-  background: rgb(37 18 12 / var(--background-dimness));
-}
-.cursor-light {
   z-index: 30;
   background: radial-gradient(
-    ellipse 340px 330px at var(--lx, 58%) var(--ly, 40%),
+    ellipse var(--candlelight-radius-x, 340px) var(--candlelight-radius-y, 330px)
+      at var(--lx, 58%) var(--ly, 40%),
     rgb(255 209 133 / var(--candlelight-brightness)) 0%,
     rgb(255 188 73 / calc(var(--candlelight-brightness) * 0.6)) 28%,
     rgb(255 155 36 / calc(var(--candlelight-brightness) * 0.22)) 57%,
@@ -97,15 +105,67 @@ button:focus-visible {
   mix-blend-mode: screen;
   animation: candle 1.83s ease-in-out infinite alternate;
 }
+@property --candlelight-dim-opacity {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0.025;
+}
+.cursor-light--dimmed {
+  --candlelight-flicker: var(--candlelight-dim-opacity, 0.025);
+  --candlelight-scale: calc(1 - var(--candlelight-flicker) * 0.7);
+  --candlelight-reveal: ellipse
+    calc(var(--candlelight-reveal-x, 390px) * var(--candlelight-scale))
+    calc(var(--candlelight-reveal-y, 380px) * var(--candlelight-scale))
+    at var(--lx, 58%) var(--ly, 40%);
+  z-index: 15;
+  background: radial-gradient(
+    var(--candlelight-reveal),
+    rgb(0 0 0 / var(--background-dimness)) 25%,
+    rgb(22 10 2 / var(--background-dimness)) 55%,
+    rgb(0 0 0 / var(--background-dimness)) 90%
+  );
+  mask-image: radial-gradient(
+    var(--candlelight-reveal),
+    rgb(0 0 0 / var(--candlelight-flicker)) 25%,
+    rgb(0 0 0 / 40%) 60%,
+    black 100%
+  );
+  mix-blend-mode: normal;
+  animation: candle-reveal 2.7s ease-in-out infinite;
+}
+@keyframes candle-reveal {
+  0%,
+  100% {
+    --candlelight-dim-opacity: 0.025;
+  }
+  13%,
+  66% {
+    --candlelight-dim-opacity: 0.18;
+  }
+  21%,
+  75% {
+    --candlelight-dim-opacity: 0;
+  }
+  42%,
+  84% {
+    --candlelight-dim-opacity: 0.1;
+  }
+  54%,
+  91% {
+    --candlelight-dim-opacity: 0.045;
+  }
+}
 @keyframes candle {
   0%,
   48%,
   100% {
     opacity: 0.94;
   }
-  25%,
+  25% {
+    opacity: 0.74;
+  }
   61% {
-    opacity: 0.85;
+    opacity: 0.8;
   }
   76% {
     opacity: 1;
@@ -114,7 +174,8 @@ button:focus-visible {
 .scroll-cue {
   position: fixed;
   z-index: 10;
-  right: calc(16px + env(safe-area-inset-right));
+  left: 50%;
+  translate: -50% 0;
   bottom: calc(16px + env(safe-area-inset-bottom));
   display: grid;
   justify-items: center;
@@ -122,11 +183,8 @@ button:focus-visible {
   min-width: 88px;
   padding: 8px 16px;
   border-radius: 50%;
-  background: rgb(74 4 4 / 50%);
+  background: rgb(74 4 4 / 100%);
   color: #ffe0a0;
-  text-shadow:
-    0 1px 4px #211208,
-    0 0 10px #211208;
   font-size: 1.2rem;
   pointer-events: none;
   animation: scroll-cue-enter 2s ease-out infinite;
@@ -480,6 +538,12 @@ button:focus-visible {
   );
 }
 @media (min-width: 900px) and (orientation: landscape) {
+  .cursor-light {
+    --candlelight-radius-x: 460px;
+    --candlelight-radius-y: 445px;
+    --candlelight-reveal-x: 525px;
+    --candlelight-reveal-y: 510px;
+  }
   .opening {
     --trinity-width: min(94vw, 172svh);
     height: calc(var(--trinity-width) * 1700 / 1366);

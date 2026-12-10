@@ -1,8 +1,14 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
 // Position the light and cast each foreground shadow away from it.
-export default function Candlelight() {
+export default function Candlelight({ dimmed }: { dimmed: boolean }) {
+  const flameCursor = useRef<HTMLImageElement>(null)
+
   useEffect(() => {
+    const image = flameCursor.current
+    if (!image) return
+    const flame: HTMLImageElement = image
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
     const surfaces = Array.from(
       document.querySelectorAll<HTMLElement>(
         '.cursor-light, .gilded-icon, .movie, .prayer, .gildable, .prayer-copy svg, .scroll-cue svg'
@@ -11,6 +17,7 @@ export default function Candlelight() {
     let x = window.innerWidth * 0.69
     let y = window.innerHeight * 0.48
     let frame = 0
+    let settleTimer = 0
     let hasMoved = false
     function draw() {
       frame = 0
@@ -43,7 +50,34 @@ export default function Candlelight() {
       update()
     }
     function pointer(event: PointerEvent) {
+      const target = event.target
+      const showFlame =
+        event.pointerType === 'mouse' &&
+        flame.naturalWidth > 0 &&
+        !(
+          target instanceof Element &&
+          target.closest('button, a[href], input, select, textarea, [contenteditable]')
+        )
+      if (showFlame) {
+        const tilt =
+          flame.hidden || reducedMotion.matches
+            ? 0
+            : Math.max(-12, Math.min(12, (x - event.clientX) * 1.6))
+        flame.style.translate = `${event.clientX - 8}px ${event.clientY - 2}px`
+        flame.style.rotate = `${tilt}deg`
+        flame.hidden = false
+        clearTimeout(settleTimer)
+        settleTimer = window.setTimeout(() => {
+          flame.style.rotate = '0deg'
+        }, 75)
+      } else {
+        hideFlame()
+      }
       track(event.clientX, event.clientY)
+    }
+    function hideFlame() {
+      flame.hidden = true
+      clearTimeout(settleTimer)
     }
     function touch(event: TouchEvent) {
       const finger = event.touches[0]
@@ -53,22 +87,36 @@ export default function Candlelight() {
     draw()
     window.addEventListener('pointermove', pointer, passive)
     window.addEventListener('pointerdown', pointer, passive)
+    document.documentElement.addEventListener('pointerleave', hideFlame)
+    window.addEventListener('blur', hideFlame)
     window.addEventListener('touchmove', touch, passive)
     window.addEventListener('scroll', update, passive)
     window.addEventListener('resize', update)
     return () => {
       cancelAnimationFrame(frame)
+      hideFlame()
       window.removeEventListener('pointermove', pointer)
       window.removeEventListener('pointerdown', pointer)
+      document.documentElement.removeEventListener('pointerleave', hideFlame)
+      window.removeEventListener('blur', hideFlame)
       window.removeEventListener('touchmove', touch)
       window.removeEventListener('scroll', update)
       window.removeEventListener('resize', update)
     }
   }, [])
   return (
-    <div
-      className="cursor-light"
-      aria-hidden="true"
-    />
+    <>
+      <div
+        className={dimmed ? 'cursor-light cursor-light--dimmed' : 'cursor-light'}
+        aria-hidden="true"
+      />
+      <img
+        ref={flameCursor}
+        className="flame-cursor"
+        src="/art/flame-cursor.png"
+        alt=""
+        hidden
+      />
+    </>
   )
 }
