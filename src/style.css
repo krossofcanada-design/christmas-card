@@ -439,9 +439,6 @@ button:focus-visible {
   --shadow-flip-x: -1;
   --gold-x: calc(100% - var(--lx, 50%));
 }
-.scene-visitation :is(.mountains, .mountains-right) {
-  z-index: 1;
-}
 .scene-nativity :is(.nativity, .nativity-angel, .bethlehem-star) {
   z-index: 1;
 }

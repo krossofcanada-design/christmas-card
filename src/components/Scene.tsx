@@ -56,7 +56,6 @@ function IconLayers({ id }: { id: SceneInfo['id'] }) {
         />
         <Layer name="visitation-mary" />
         <Layer name="elizabeth" />
-        <Mountains />
       </>
     )
   return (

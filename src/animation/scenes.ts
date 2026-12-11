@@ -9,13 +9,25 @@ const compactAnnunciationMessageEnd = 1.15
 const compactAnnunciationScrollDuration = 1.63
 const compactAnnunciationSettle = 0.86
 
-function visitationHandoff(annunciation: Element, visitation: Element) {
+function annunciationCenterOffset(gabriel: HTMLElement, mary: HTMLElement) {
+  const top = Math.min(gabriel.offsetTop, mary.offsetTop)
+  const bottom = Math.max(
+    gabriel.offsetTop + gabriel.offsetHeight,
+    mary.offsetTop + mary.offsetHeight
+  )
+  return (window.innerHeight - top - bottom) / 2
+}
+
+function visitationHandoff(annunciation: Element, visitation: Element, centered = false) {
   const gabriel = annunciation.querySelector<HTMLElement>('.gabriel')!
   const mary = visitation.querySelector<HTMLElement>('.visitation-mary')!
   const elizabeth = visitation.querySelector<HTMLElement>('.elizabeth')!
   const overlap = -parseFloat(getComputedStyle(annunciation).marginTop)
   const gap = gabriel.offsetTop - overlap
-  const cousinTop = gabriel.offsetTop + gabriel.offsetHeight + gap
+  const centerOffset = centered
+    ? annunciationCenterOffset(gabriel, annunciation.querySelector<HTMLElement>('.mary')!)
+    : 0
+  const cousinTop = gabriel.offsetTop + gabriel.offsetHeight + gap + centerOffset
   const stageOffset = Math.max(0, cousinTop
     - Math.min(mary.offsetTop, elizabeth.offsetTop))
   const start = visitation.getBoundingClientRect().top + window.scrollY - stageOffset
@@ -26,11 +38,15 @@ function visitationHandoff(annunciation: Element, visitation: Element) {
   return { start, meet, depart, release, stageOffset, lift }
 }
 
-function moveVisitationStack(targets: HTMLElement[], handoff: () => ReturnType<typeof visitationHandoff>) {
+function moveVisitationStack(
+  targets: HTMLElement[],
+  handoff: () => ReturnType<typeof visitationHandoff>,
+  property: 'y' | 'top' = 'y'
+) {
   // Tall artwork can put the cousins below the fold. Lift all three panels by
   // the same amount during their entrance, preserving both gaps.
   gsap.to(targets, {
-    y: () => -handoff().lift,
+    [property]: () => -handoff().lift,
     ease: 'sine.inOut',
     scrollTrigger: {
       start: () => handoff().start,
@@ -39,8 +55,8 @@ function moveVisitationStack(targets: HTMLElement[], handoff: () => ReturnType<t
       invalidateOnRefresh: true,
     },
   })
-  gsap.fromTo(targets, { y: () => -handoff().lift }, {
-    y: () => -handoff().stageOffset,
+  gsap.fromTo(targets, { [property]: () => -handoff().lift }, {
+    [property]: () => -handoff().stageOffset,
     ease: 'sine.inOut',
     immediateRender: false,
     scrollTrigger: {
@@ -62,10 +78,12 @@ export function setupScene(section: HTMLElement, id: SceneInfo['id']) {
     {
       motion: '(prefers-reduced-motion: no-preference)',
       desktop: '(min-width: 900px) and (orientation: landscape) and (hover: hover) and (pointer: fine)',
+      phone: '(width < 768px), (width < 900px) and (max-aspect-ratio: 3/5), (width <= 960px) and (max-height: 570px) and (pointer: coarse)',
     },
     ({ conditions }) => {
       if (!conditions?.motion) return
       const compactAnnunciation = annunciation && !conditions.desktop
+      const phoneAnnunciation = compactAnnunciation && conditions.phone
       const compactVisitation = id === 'visitation' && !conditions.desktop
       const hold = compactAnnunciation ? 0.23 : 0
       const annunciationMessageStart = 0.82 + hold
@@ -74,7 +92,7 @@ export function setupScene(section: HTMLElement, id: SceneInfo['id']) {
       const previous = compactVisitation ? section.previousElementSibling : null
       const next = compactAnnunciation ? section.nextElementSibling : null
       const handoff = previous?.classList.contains('scene-annunciation')
-        ? () => visitationHandoff(previous, section)
+        ? () => visitationHandoff(previous, section, conditions.phone)
         : undefined
       const timeline = gsap.timeline({
         // `power1.inOut` starts and ends gently. Try `none` for an even rate.
@@ -95,7 +113,7 @@ export function setupScene(section: HTMLElement, id: SceneInfo['id']) {
             : 'bottom bottom',
           // Soften scroll jumps in the Annunciation with a gradual catch-up.
           // Scrolling back still plays the sequence in reverse.
-          scrub: annunciation || compactVisitation ? scrub : true,
+          scrub: !phoneAnnunciation && (annunciation || compactVisitation) ? scrub : true,
           // Recalculate the animation's starting values on a ScrollTrigger refresh.
           invalidateOnRefresh: true,
         },
@@ -173,8 +191,79 @@ export function setupScene(section: HTMLElement, id: SceneInfo['id']) {
           const panels = trinity ? [stage, trinity] : [stage]
           const settle = () => pinnedTime(compactAnnunciationSettle)
           const nextHandoff = next?.classList.contains('scene-visitation')
-            ? () => visitationHandoff(section, next)
+            ? () => visitationHandoff(section, next, phoneAnnunciation)
             : undefined
+          if (phoneAnnunciation) {
+            const field = layer('.icon-field')
+            const trinityIcon = trinity?.querySelector<HTMLElement>('.trinity')
+            const trinityLayers = trinity
+              ? Array.from(trinity.querySelectorAll<HTMLElement>('.trinity, .censer'))
+              : []
+            const meet = () => pinnedTime(0.75)
+            const stageTop = () => pin.start - entranceStart()
+            const alignment = () => annunciationCenterOffset(gabriel, mary) - stageTop()
+            const release = () => nextHandoff?.().release ?? pin.end
+            ScrollTrigger.create({
+              trigger: section,
+              pin: stage,
+              pinSpacing: false,
+              start: entranceStart,
+              end: release,
+            })
+            const entrance = gsap.timeline({
+              defaults: { ease: 'sine.inOut', duration: 1 },
+              scrollTrigger: {
+                trigger: section,
+                start: entranceStart,
+                end: meet,
+                scrub: true,
+                invalidateOnRefresh: true,
+              },
+            })
+            // The stage pins below the viewport top so Gabriel can keep his
+            // opening position. Align the assembled artwork within that stage.
+            const alignedMargin = { marginTop: alignment }
+            entrance.fromTo([field, layer('.message-slot')], alignedMargin, alignedMargin, 0)
+            gsap.set(field, { clipPath: 'inset(-200vh 0)' })
+            if (trinity && trinityIcon) {
+              ScrollTrigger.create({
+                trigger: section,
+                pin: trinity,
+                pinSpacing: false,
+                start: entranceStart,
+                end: release,
+              })
+              // Animate the artwork inside the pinned cover from its original
+              // position to the point where only the bottom quarter shows.
+              entrance.fromTo(
+                trinityLayers,
+                { '--trinity-drift': '0px' },
+                {
+                  '--trinity-drift': () => `${entranceStart() - trinityIcon.offsetHeight * 0.75}px`,
+                  ease: 'none',
+                },
+                0
+              )
+            }
+            entrance.from(gabriel, {
+              x: gabrielX,
+              y: () => Math.min(0, wingTop() + stageTop()) - gabriel.offsetTop - alignment(),
+            }, 0)
+            entrance.from(mary, {
+              x: () => stage.clientWidth - mary.offsetLeft,
+              y: () => Math.max(0, window.innerHeight * 0.08 - entranceStart())
+                - stageTop() - alignment() - mary.offsetTop,
+            }, 0)
+            if (nextHandoff) {
+              moveVisitationStack([field, layer('.message-slot')], nextHandoff)
+              if (trinityLayers.length) {
+                // Keep the handoff independent of the CSS entrance translate.
+                gsap.set(trinityLayers, { top: 0 })
+                moveVisitationStack(trinityLayers, nextHandoff, 'top')
+              }
+            }
+            return
+          }
           const origin = () => `${entranceStart() - pin.start}px`
 
           // Cancel page movement through the entrance. Both panels switch to
@@ -275,7 +364,7 @@ export function setupScene(section: HTMLElement, id: SceneInfo['id']) {
         })
         entrance.from(layer('.visitation-mary'), { opacity: 0, xPercent: -42, yPercent: -9, duration: 1 }, 0)
         entrance.from(layer('.elizabeth'), { opacity: 0, xPercent: 42, yPercent: 9, duration: 1 }, 0)
-        entrance.from(section.querySelectorAll('.flower-left, .flower-right, .mountains, .mountains-right'), {
+        entrance.from(section.querySelectorAll('.flower-left, .flower-right'), {
           opacity: 0,
           duration: 0.75,
         }, 0.25)
