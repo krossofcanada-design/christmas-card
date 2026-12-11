@@ -8,6 +8,16 @@ type Props = {
   children?: ReactNode
 }
 
+const haloArtwork = new Set([
+  'trinity',
+  'gabriel',
+  'mary',
+  'visitation-mary',
+  'elizabeth',
+  'nativity',
+  'nativity-angel',
+])
+
 export default function GildedIcon({
   className,
   file,
@@ -15,8 +25,10 @@ export default function GildedIcon({
   priority = false,
   children,
 }: Props) {
+  const hasHalo = haloArtwork.has(file)
   const mask = {
     '--gold-mask': `url("./art/${file}-gold.png")`,
+    ...(hasHalo && { '--halo-mask': `url("./art/${file}-halo.png")` }),
   } as CSSProperties
   return (
     <div
@@ -30,6 +42,7 @@ export default function GildedIcon({
         fetchPriority={priority ? 'high' : undefined}
       />
       {children}
+      {hasHalo && <span className="icon-halo-glow" aria-hidden="true" />}
     </div>
   )
 }

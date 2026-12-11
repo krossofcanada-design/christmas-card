@@ -1,23 +1,22 @@
 import { useEffect, useRef } from 'react'
+import { createCursorFlame } from '../animation/cursorFlame'
 
 // Position the light and cast each foreground shadow away from it.
-export default function Candlelight({ dimmed }: { dimmed: boolean }) {
-  const flameCursor = useRef<HTMLImageElement>(null)
+export default function Candlelight() {
+  const flameCursor = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
-    const image = flameCursor.current
-    if (!image) return
-    const flame: HTMLImageElement = image
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const canvas = flameCursor.current
+    if (!canvas) return
+    const flame = createCursorFlame(canvas)
     const surfaces = Array.from(
       document.querySelectorAll<HTMLElement>(
-        '.cursor-light, .gilded-icon, .censer, .candles, .prayer, .gildable, .prayer-copy svg, .scroll-cue svg'
+        '.cursor-light, .mosaic, .gilded-icon, .censer, .candles, .prayer, .gildable'
       )
     )
     let x = window.innerWidth * 0.69
     let y = window.innerHeight * 0.48
     let frame = 0
-    let settleTimer = 0
     let lastPointerTime = 0
     let hasMoved = false
     function draw() {
@@ -50,44 +49,26 @@ export default function Candlelight({ dimmed }: { dimmed: boolean }) {
       hasMoved = true
       update()
     }
-    function pointer(event: PointerEvent) {
+    const pointer = (event: PointerEvent) => {
       const target = event.target
       const showFlame =
         event.pointerType === 'mouse' &&
-        flame.naturalWidth > 0 &&
+        flame &&
         !(
           target instanceof Element &&
           target.closest('button, a[href], input, select, textarea, [contenteditable]')
         )
       if (showFlame) {
-        const elapsed = Math.max(4, Math.min(24, event.timeStamp - lastPointerTime))
-        const moving = !flame.hidden && !reducedMotion.matches
-        const horizontalSpeed = moving ? (event.clientX - x) / elapsed : 0
-        const verticalSpeed = moving ? (event.clientY - y) / elapsed : 0
-        const tilt = Math.max(-24, Math.min(24, -horizontalSpeed * 24))
-        const stretch = Math.max(0.9, Math.min(1.14, 1 + verticalSpeed * 0.16))
+        const elapsed = canvas.hidden ? 0 : Math.max(4, event.timeStamp - lastPointerTime)
+        flame.move(event.clientX, event.clientY, event.clientX - x, event.clientY - y, elapsed)
         lastPointerTime = event.timeStamp
-        flame.classList.remove('is-settling')
-        flame.style.translate = `calc(${event.clientX}px - var(--flame-base-x)) calc(${event.clientY}px - var(--flame-base-y))`
-        flame.style.rotate = `${tilt}deg`
-        flame.style.scale = `1 ${stretch}`
-        flame.hidden = false
-        clearTimeout(settleTimer)
-        if (tilt || stretch !== 1) {
-          settleTimer = window.setTimeout(() => {
-            flame.classList.add('is-settling')
-            flame.style.rotate = '0deg'
-            flame.style.scale = '1'
-          }, 45)
-        }
       } else {
         hideFlame()
       }
       track(event.clientX, event.clientY)
     }
     function hideFlame() {
-      flame.hidden = true
-      clearTimeout(settleTimer)
+      flame?.hide()
     }
     function touch(event: TouchEvent) {
       const finger = event.touches[0]
@@ -104,7 +85,7 @@ export default function Candlelight({ dimmed }: { dimmed: boolean }) {
     window.addEventListener('resize', update)
     return () => {
       cancelAnimationFrame(frame)
-      hideFlame()
+      flame?.dispose()
       window.removeEventListener('pointermove', pointer)
       window.removeEventListener('pointerdown', pointer)
       document.documentElement.removeEventListener('pointerleave', hideFlame)
@@ -117,14 +98,13 @@ export default function Candlelight({ dimmed }: { dimmed: boolean }) {
   return (
     <>
       <div
-        className={dimmed ? 'cursor-light cursor-light--dimmed' : 'cursor-light'}
+        className="cursor-light cursor-light--dimmed"
         aria-hidden="true"
       />
-      <img
+      <canvas
         ref={flameCursor}
         className="flame-cursor"
-        src="/art/flame-cursor.png"
-        alt=""
+        aria-hidden="true"
         hidden
       />
     </>

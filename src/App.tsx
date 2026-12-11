@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import BrassSwitch from './components/BrassSwitch/BrassSwitch'
 import Opening from './components/Opening'
 import Scene from './components/Scene'
 import Candlelight from './components/Candlelight'
@@ -13,7 +12,8 @@ const legacySceneIds = new Map<string, SceneInfo['id']>([
 ])
 
 export default function App() {
-  const [backgroundLight, setBackgroundLight] = useState(false)
+  const [showScrollCue, setShowScrollCue] = useState(() => window.scrollY <= 0)
+
   useEffect(() => {
     let live = true
     document.fonts.ready.then(() => {
@@ -31,17 +31,27 @@ export default function App() {
       live = false
     }
   }, [])
+  useEffect(() => {
+    function hideAfterScroll() {
+      if (window.scrollY <= 0) return
+      setShowScrollCue(false)
+      window.removeEventListener('scroll', hideAfterScroll)
+    }
+
+    window.addEventListener('scroll', hideAfterScroll, { passive: true })
+    hideAfterScroll()
+    return () => window.removeEventListener('scroll', hideAfterScroll)
+  }, [])
+
   return (
     <>
-      <BrassSwitch
-        light={backgroundLight}
-        toggleLight={() => setBackgroundLight((on) => !on)}
-      />
       <main>
         <div
           className="mosaic"
           aria-hidden="true"
-        />
+        >
+          <div className="mosaic-star-glow" />
+        </div>
         <Opening />
         {scenes.map((scene) => (
           <Scene
@@ -50,7 +60,14 @@ export default function App() {
           />
         ))}
       </main>
-      <Candlelight dimmed={!backgroundLight} />
+      <Candlelight />
+      {showScrollCue && (
+        <div className="scroll-cue" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </div>
+      )}
     </>
   )
 }

@@ -3,22 +3,21 @@ import { createPortal } from 'react-dom'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { createFlamePainter, flameFlicker, flameFrame } from '../animation/flame'
 
-function softenFlameMaterial(material: THREE.Material) {
-  material.transparent = true
-  material.opacity = 1
-  material.depthWrite = false
-  material.side = THREE.FrontSide
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = 'varying vec3 flameNormal;\n' + shader.vertexShader.replace(
-      '#include <begin_vertex>',
-      '#include <begin_vertex>\nflameNormal = normalMatrix * normal;'
-    )
-    shader.fragmentShader = 'varying vec3 flameNormal;\n' + shader.fragmentShader.replace(
-      '#include <alphatest_fragment>',
-      'diffuseColor.a *= mix(0.24, 1.0, smoothstep(0.0, 0.52, abs(normalize(flameNormal).z)));\n#include <alphatest_fragment>'
-    )
-  }
+function makeFlameTextures() {
+  // Share a few staggered phases across the candle bank to keep texture uploads small.
+  return [0, 0.37, 0.73, 1.16].flatMap((phase) => {
+    const canvas = document.createElement('canvas')
+    const paint = createFlamePainter(canvas, 1)
+    if (!paint) return []
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.colorSpace = THREE.SRGBColorSpace
+    texture.generateMipmaps = false
+    texture.minFilter = THREE.LinearFilter
+    const material = new THREE.SpriteMaterial({ map: texture, depthWrite: false, toneMapped: false })
+    return [{ material, phase, paint, texture }]
+  })
 }
 
 function lightWax(material: THREE.Material, wickLights: THREE.Vector4[]) {
@@ -143,7 +142,8 @@ export default function CandleStand() {
     let renderer: THREE.WebGLRenderer | undefined
     let reflections: THREE.WebGLRenderTarget | undefined
     let model: THREE.Object3D | undefined
-    let mixer: THREE.AnimationMixer | undefined
+    let flameTextures: ReturnType<typeof makeFlameTextures> = []
+    let lastFlameFrame: number | undefined
     const flames: THREE.Mesh[] = []
     const wickLights: THREE.Vector4[] = []
     let started = false
@@ -176,7 +176,8 @@ export default function CandleStand() {
       right: number,
       top: number,
       bottom: number,
-      opacity: number
+      opacity: number,
+      pulse = 0.6
     ) {
       // The candle bank lifts the dimming layer around the wicks so the
       // original artwork and wax show through at nearly full brightness.
@@ -184,9 +185,8 @@ export default function CandleStand() {
       const centerY = rect.top + (top + bottom) / 2
       const radiusX = (right - left) * 0.96 + 24
       const radiusY = (bottom - top) * 0.93 + 55
-      const flicker = 0.025 + 0.027 * (1 + Math.sin(elapsed * 4.7))
-      const centerOpacity = 1 - opacity * (1 - flicker)
-      const edgeOpacity = 1 - opacity * 0.45
+      const centerOpacity = 1 - opacity * (0.6 + 0.37 * pulse)
+      const edgeOpacity = 1 - opacity * (0.32 + 0.22 * pulse)
       dimmer?.style.setProperty('--candle-stand-reveal',
         `radial-gradient(ellipse ${radiusX}px ${radiusY}px at ${centerX}px ${centerY}px, rgb(0 0 0 / ${centerOpacity}) 51%, rgb(0 0 0 / ${edgeOpacity}) 77%, black 100%)`
       )
@@ -194,6 +194,11 @@ export default function CandleStand() {
 
     function paintCandleLight(rect: DOMRect) {
       const opacity = Number(getComputedStyle(element).opacity)
+      const reflectionTime = motion.matches ? 0 : elapsed
+      const reflectionPulse = 0.51 + 0.27 * Math.sin(reflectionTime * 2.4)
+        + 0.12 * flameFlicker(reflectionTime)
+      // Modulate the finished reflection so overlapping candle stamps cannot flatten the pulse.
+      reflectionCanvas?.style.setProperty('--candle-reflection-pulse', String(reflectionPulse))
       const reflectionRect = reflectionCanvas?.getBoundingClientRect()
       if (haloCanvas && haloContext && field) {
         // Place emitted light above the page dimmer. Clip it to the Nativity stage.
@@ -230,14 +235,18 @@ export default function CandleStand() {
           haloContext.drawImage(haloStamp, x - radius, y - radius, radius * 2, radius * 2)
         }
         if (reflectionContext && reflectionRect && reflectionStamp) {
-          const radius = rect.width * (0.097 + 0.02 * flicker)
+          const flamePhase = flameTextures.length
+            ? flameTextures[index % flameTextures.length].phase
+            : phase
+          const reflectedFlicker = flameFlicker(reflectionTime + flamePhase)
+          const radius = rect.width * (0.114 + 0.006 * reflectedFlicker)
           const iconX = rect.left + x - reflectionRect.left
-          const iconY = rect.top + y - reflectionRect.top - radius * 0.71
-          reflectionContext.globalAlpha = flicker * 0.88
+          const iconY = rect.top + y - reflectionRect.top - radius * 0.95
+          reflectionContext.globalAlpha = 0.74 + 0.11 * reflectedFlicker
           reflectionContext.drawImage(reflectionStamp, iconX - radius, iconY - radius, radius * 2, radius * 2)
         }
       }
-      if (flames.length) revealCandleLight(rect, left, right, top, bottom, opacity)
+      if (flames.length) revealCandleLight(rect, left, right, top, bottom, opacity, reflectionPulse)
     }
 
     function render(now: number) {
@@ -248,9 +257,14 @@ export default function CandleStand() {
 
       const delta = previous ? Math.min((now - previous) / 1000, 0.05) : 0
       previous = now
-      if (!motion.matches) {
-        elapsed += delta
-        mixer?.update(delta)
+      if (!motion.matches) elapsed += delta
+      const flameAnimationFrame = motion.matches ? -1 : Math.floor(elapsed * 30)
+      if (flameAnimationFrame !== lastFlameFrame) {
+        lastFlameFrame = flameAnimationFrame
+        for (const { paint, phase, texture } of flameTextures) {
+          paint(motion.matches ? phase : elapsed + phase)
+          texture.needsUpdate = true
+        }
       }
 
       const x = hasPointer ? pointer.x : innerWidth * 0.69
@@ -329,7 +343,8 @@ export default function CandleStand() {
         }
         model = gltf.scene
         scene.add(model)
-        const softenedMaterials = new Set<THREE.Material>()
+        flameTextures = makeFlameTextures()
+        const worldScale = new THREE.Vector3()
         const waxMaterials = new Set<THREE.Material>()
         model.traverse((object) => {
           if (!(object instanceof THREE.Mesh)) return
@@ -340,22 +355,24 @@ export default function CandleStand() {
             }
             return
           }
-          for (const material of materials) {
-            if (softenedMaterials.has(material)) continue
-            softenFlameMaterial(material)
-            softenedMaterials.add(material)
-          }
           flames.push(object)
           const wick = object.getWorldPosition(new THREE.Vector3())
           wickLights.push(new THREE.Vector4(wick.x, wick.y, wick.z, 0))
+          if (!flameTextures.length) return
+
+          object.geometry.computeBoundingBox()
+          const bounds = object.geometry.boundingBox!
+          const height = (bounds.max.y - bounds.min.y) * object.getWorldScale(worldScale).y
+          const size = height / flameFrame.flameHeight
+          const { material } = flameTextures[(flames.length - 1) % flameTextures.length]
+          const sprite = new THREE.Sprite(material)
+          sprite.position.copy(wick)
+          sprite.center.set(flameFrame.baseX / flameFrame.width, 1 - flameFrame.baseY / flameFrame.height)
+          sprite.scale.set(flameFrame.width * size, flameFrame.height * size, 1)
+          scene.add(sprite)
+          object.visible = false
         })
         if (wickLights.length) waxMaterials.forEach((material) => lightWax(material, wickLights))
-        const clip = THREE.AnimationClip.findByName(gltf.animations, 'CandleFlicker')
-        if (clip) {
-          mixer = new THREE.AnimationMixer(model)
-          mixer.clipAction(clip).setEffectiveWeight(0.32).setEffectiveTimeScale(0.85).play()
-          mixer.update(0)
-        }
         wake()
       }, undefined, (error) => {
         console.warn('Could not load the 3D candle stand.', error)
@@ -429,10 +446,10 @@ export default function CandleStand() {
       motion.removeEventListener('change', synchronize)
       canvas.removeEventListener('webglcontextlost', contextLost)
       canvas.removeEventListener('webglcontextrestored', contextRestored)
-      if (model) {
-        mixer?.stopAllAction()
-        mixer?.uncacheRoot(model)
-        disposeStand(model)
+      if (model) disposeStand(model)
+      for (const { material, texture } of flameTextures) {
+        material.dispose()
+        texture.dispose()
       }
       reflections?.dispose()
       if (reflectionCanvas) reflectionCanvas.width = 1

@@ -31,11 +31,15 @@ function IconLayers({ id }: { id: SceneInfo['id'] }) {
   if (id === 'annunciation')
     return (
       <>
+        <GildedIcon
+          className="layer gabriel"
+          file="gabriel"
+          priority
+        />
         <Layer
           name="tree"
           file="pomegranate"
         />
-        <Layer name="gabriel" />
         <Layer name="mary" />
       </>
     )

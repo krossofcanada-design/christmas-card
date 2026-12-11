@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
 const suspensionHeight = 4.7
-const smokeOutlet = 1.44
+const smokeOutlet = 1.52
 const swayAngle = (seconds: number) => 0.045 * Math.sin(seconds * 1.05)
 const turnAngle = (seconds: number) => 0.18 + 0.11 * Math.sin(seconds * 1.05 - 0.8)
 
@@ -81,16 +81,28 @@ export default function Censer() {
     suspension.position.y = suspensionHeight
     scene.add(suspension)
 
+    const emberMaterial = new THREE.MeshStandardMaterial({
+      color: 0x24100c,
+      emissive: 0xc83513,
+      roughness: 0.94,
+    })
+    const ember = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 8), emberMaterial)
+    ember.scale.set(0.16, 0.035, 0.13)
+    ember.position.set(0.02, 0.5 - suspensionHeight, 0.04)
+    const emberLight = new THREE.PointLight(0xff541e, 0, 0.9, 2)
+    emberLight.position.set(0.02, 0.64 - suspensionHeight, 0.04)
+    suspension.add(ember, emberLight)
+
     const smokeTextures = [0, 1, 2].map(makeSmokeTexture)
     const smoke = Array.from({ length: 22 }, (_, index) => {
       const material = new THREE.SpriteMaterial({
         map: smokeTextures[index % smokeTextures.length],
         transparent: true,
         depthWrite: false,
-        color: 0xe4d7ca,
+        toneMapped: false,
+        color: 0xcfc3b8,
       })
       const sprite = new THREE.Sprite(material)
-      sprite.position.z = .12
       sprite.renderOrder = 2 + index
       scene.add(sprite)
       return sprite
@@ -116,6 +128,9 @@ export default function Censer() {
       const time = reducedMotion.matches ? 0 : seconds
       suspension.rotation.z = swayAngle(time)
       suspension.rotation.y = turnAngle(time)
+      const emberPulse = 0.5 + 0.32 * Math.sin(time * 1.6) + 0.14 * Math.sin(time * 3.7)
+      emberMaterial.emissiveIntensity = 0.70 + 0.34 * emberPulse
+      emberLight.intensity = 0.16 + 0.11 * emberPulse
 
       const rect = canvas.getBoundingClientRect()
       const x = hasPointer ? pointer.x : innerWidth * .69
@@ -142,10 +157,10 @@ export default function Censer() {
           + drift * (0.26 + 0.25 * Math.sin(phase * 1.6 + birthTime * 0.9))
         sprite.position.y = suspensionHeight - drop * Math.cos(birthAngle)
           + 1.6 * age * (1 + 0.09 * Math.sin(index * 2.4))
-        sprite.position.z = -0.08 + drift * 0.34
-        sprite.scale.set(0.23 + 1.05 * drift, 0.38 + 0.72 * age, 1)
+        sprite.position.z = 0.16 + drift * 0.3
+        sprite.scale.set(0.22 + 0.98 * drift, 0.35 + 0.72 * age, 1)
         sprite.material.rotation = drift * (0.45 + 0.55 * Math.sin(birthTime + phase * 0.8))
-        sprite.material.opacity = Math.min(1, age * 7) * (1 - age) ** 1.2 * 0.48
+        sprite.material.opacity = Math.min(1, age * 9) * (1 - age) ** 1.15 * 0.78
       })
 
       renderer.render(scene, camera)
@@ -251,6 +266,9 @@ export default function Censer() {
       canvas.removeEventListener('webglcontextlost', contextLost)
       canvas.removeEventListener('webglcontextrestored', contextRestored)
       if (model) disposeModel(model)
+      ember.geometry.dispose()
+      emberMaterial.dispose()
+      emberLight.dispose()
       smoke.forEach(sprite => sprite.material.dispose())
       smokeTextures.forEach(texture => texture.dispose())
       reflections.dispose()
