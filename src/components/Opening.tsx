@@ -15,6 +15,7 @@ export default function Opening() {
           alt="Icon of the Trinity with three angels seated around a table."
           priority
         />
+        <GildedIcon className="layer opening-star" file="star" goldMask="star.webp" />
         <Censer />
       </div>
     </section>

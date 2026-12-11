@@ -5,6 +5,7 @@ type Props = {
   file: string
   alt?: string
   priority?: boolean
+  goldMask?: string
   children?: ReactNode
 }
 
@@ -23,11 +24,12 @@ export default function GildedIcon({
   file,
   alt = '',
   priority = false,
+  goldMask = `${file}-gold.png`,
   children,
 }: Props) {
   const hasHalo = haloArtwork.has(file)
   const mask = {
-    '--gold-mask': `url("./art/${file}-gold.png")`,
+    '--gold-mask': `url("./art/${goldMask}")`,
     ...(hasHalo && { '--halo-mask': `url("./art/${file}-halo.png")` }),
   } as CSSProperties
   return (

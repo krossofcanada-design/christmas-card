@@ -20,7 +20,12 @@ body {
     url('/art/paper-grain.webp') repeat;
 }
 main {
+  position: relative;
   isolation: isolate;
+  container-type: inline-size;
+  overflow: clip;
+  /* Positions come from the 258 × 1600 layout reference and scale with its width. */
+  --story-unit: calc(100cqw / 258);
 }
 body:has(.flame-cursor:not([hidden])) {
   cursor: none;
@@ -49,29 +54,31 @@ button:focus-visible {
   outline-offset: 4px;
 }
 .opening {
-  display: grid;
-  justify-items: center;
   position: relative;
-  height: min(100svh, 124.45vw);
+  height: calc(205 * var(--story-unit));
+  z-index: 2;
 }
 .cover-art {
   --trinity-drift: 0px;
   position: relative;
   isolation: isolate;
-  width: min(100%, 135svh);
+  width: 100%;
   height: 100%;
 }
 .trinity {
-  --art-position: center top;
+  --art-position: center 26%;
+  --art-fit: cover;
   --edge-radius: 3px;
-  translate: 0 var(--trinity-drift, 0px);
   position: relative;
-  display: block;
-  width: auto;
+  width: 100%;
   height: 100%;
-  max-width: 100%;
-  margin-inline: auto;
-  aspect-ratio: 1366 / 1700;
+}
+.opening-star {
+  z-index: 2;
+  top: calc(-66 * var(--story-unit));
+  left: calc(86 * var(--story-unit));
+  width: calc(81 * var(--story-unit));
+  aspect-ratio: 210 / 262;
 }
 .trinity::before {
   content: '';
@@ -228,7 +235,7 @@ button:focus-visible {
   /* Offset the camera's 3.2% headroom and tuck the chain above the viewport. */
   translate: 0 calc(-3.2% - 4px + var(--trinity-drift, 0px));
   left: 5%;
-  height: 62%;
+  height: 88.8%;
   aspect-ratio: 720/1280;
 }
 .censer canvas,
@@ -252,56 +259,47 @@ button:focus-visible {
   visibility: hidden;
 }
 .scene {
-  height: 177svh;
   position: relative;
 }
-.scene-nativity {
-  height: 183svh;
+.scene-annunciation {
+  height: calc(286 * var(--story-unit));
 }
-@media (prefers-reduced-motion: no-preference) {
-  .scene-annunciation {
-    --trinity-overlap: min(20svh, 24vw);
-    height: var(--annunciation-scroll-height, 438svh);
-    margin-top: calc(-1 * var(--trinity-overlap));
-  }
-  .scene-annunciation .stage,
-  .scene-annunciation .icon-field {
-    overflow: visible;
-  }
-  .scene-annunciation .icon-field {
-    clip-path: inset(calc(-1 * var(--trinity-overlap)) 0 0);
-  }
+.scene-visitation {
+  height: calc(354 * var(--story-unit));
+}
+.scene-nativity {
+  --nativity-top: calc(375 * var(--story-unit));
+  --nativity-width: calc(256 * var(--story-unit));
+  --nativity-height: calc(var(--nativity-width) * 1200 / 986);
+  --stand-gutter: clamp(12px, 3cqw, 44px);
+  --stand-width: calc(100cqw - 2 * var(--stand-gutter));
+  --stand-top: calc(var(--nativity-top) + var(--nativity-height) / 2);
+  height: calc(var(--stand-top) + var(--stand-width) * 432 / 606 - 40px);
 }
 .stage {
   position: relative;
-  height: 100svh;
-  min-height: 320px;
-  width: 100%;
-  overflow: hidden;
-  isolation: isolate;
+  height: 100%;
 }
 .icon-field {
   position: absolute;
   inset: 0;
-  overflow: hidden;
-  isolation: isolate;
 }
 .mosaic {
-  --border-width: clamp(18px, 4vw, 72px);
-  --border-offset: calc(var(--border-width) * -0.42);
-  position: fixed;
+  --border-width: 2.8%;
+  --mosaic-size: 215%;
+  position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
   z-index: -1;
   background:
     radial-gradient(ellipse at 50% 42%, #fff6d688, transparent 65%),
-    url('/art/mosaic.webp') center / cover no-repeat #e8dec7;
+    url('/art/mosaic.webp') center top / var(--mosaic-size) auto repeat-y #e8dec7;
 }
 .mosaic-star-glow {
   position: absolute;
   inset: 0;
-  mask: url('/art/mosaic-gold.png') center / cover no-repeat;
+  mask: url('/art/mosaic-gold.png') center top / var(--mosaic-size) auto repeat-y;
   background: radial-gradient(
     circle 195px at var(--lx, 50%) var(--ly, 50%),
     #fff4c9,
@@ -321,10 +319,10 @@ button:focus-visible {
   pointer-events: none;
 }
 .mosaic::before {
-  left: var(--border-offset);
+  left: 0;
 }
 .mosaic::after {
-  right: var(--border-offset);
+  right: 0;
   transform: scaleX(-1);
 }
 .layer {
@@ -335,7 +333,7 @@ button:focus-visible {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: var(--art-fit, contain);
   object-position: var(--art-position, center);
 }
 .gilded-icon::after {
@@ -343,7 +341,7 @@ button:focus-visible {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  mask: var(--gold-mask) var(--art-position, center) / contain no-repeat;
+  mask: var(--gold-mask) var(--art-position, center) / var(--art-fit, contain) no-repeat;
   background: radial-gradient(
     circle 195px at var(--gold-x, var(--lx, 50%)) var(--gold-y, var(--ly, 50%)),
     #fff4c9dc,
@@ -357,7 +355,7 @@ button:focus-visible {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  mask: var(--halo-mask) var(--art-position, center) / contain no-repeat;
+  mask: var(--halo-mask) var(--art-position, center) / var(--art-fit, contain) no-repeat;
   background: radial-gradient(
     circle 195px at var(--gold-x, var(--lx, 50%)) var(--gold-y, var(--ly, 50%)),
     rgb(255 208 124 / 78%),
@@ -368,85 +366,81 @@ button:focus-visible {
   animation: candle 1.83s ease-in-out infinite alternate;
 }
 .gabriel {
-  width: min(54%, calc(max(320px, 100svh) * 0.99 * 787 / 1100));
+  left: 0;
+  top: calc(5 * var(--story-unit));
+  width: calc(151 * var(--story-unit));
   aspect-ratio: 787 / 1100;
-  right: 46%;
-  bottom: 1%;
 }
 .mary {
-  height: 95%;
-  width: 49%;
-  right: 0;
-  bottom: 0;
-  --art-position: left bottom;
+  left: calc(77 * var(--story-unit));
+  top: calc(71 * var(--story-unit));
+  width: calc(196 * var(--story-unit));
+  aspect-ratio: 800 / 999;
 }
 .tree {
-  width: 21%;
-  height: 38%;
-  bottom: 0;
-  left: 23%;
-  opacity: 0.78;
-}
-.scene-visitation {
-  --meeting-x: 46%;
-  --mary-h: min(98vw, 79svh);
-  --elisabeth-h: calc(var(--mary-h) * 0.93);
+  left: calc(33 * var(--story-unit));
+  top: calc(175 * var(--story-unit));
+  width: calc(105 * var(--story-unit));
+  aspect-ratio: 470 / 703;
 }
 .visitation-mary {
-  width: auto;
-  height: var(--mary-h);
-  left: calc(var(--meeting-x) - var(--mary-h) * 0.45);
-  top: calc(39% - var(--mary-h) * 0.355);
+  left: calc(-5 * var(--story-unit));
+  top: calc(-5 * var(--story-unit));
+  width: calc(180 * var(--story-unit));
+  aspect-ratio: 653 / 1000;
+  z-index: 1;
 }
 .elizabeth {
-  width: auto;
-  height: var(--elisabeth-h);
-  left: calc(var(--meeting-x) - var(--elisabeth-h) * 0.008);
-  top: calc(39% - var(--elisabeth-h) * 0.233);
+  left: calc(89 * var(--story-unit));
+  top: calc(91 * var(--story-unit));
+  width: calc(168 * var(--story-unit));
+  aspect-ratio: 646 / 1000;
 }
-.flower-left,
-.flower-right {
-  --flower-width: min(11vw, 14.65svh);
-  width: var(--flower-width);
+.flowers {
+  width: calc(44 * var(--story-unit));
   aspect-ratio: 160 / 546;
-  bottom: 0;
-  left: calc(var(--flower-width) * -0.42);
 }
-.flower-right {
-  inset: 12% calc(var(--flower-width) * -0.42) auto auto;
-  transform: rotate(180deg);
-  --gold-x: calc(100% - var(--lx, 50%));
-  --gold-y: calc(100% - var(--ly, 50%));
-  --shadow-flip-x: -1;
-  --shadow-flip-y: -1;
+.visitation-flowers-left {
+  left: calc(-13 * var(--story-unit));
+  top: calc(238 * var(--story-unit));
 }
-.mountains,
-.mountains-right {
-  --mountain-width: min(52vw, 118svh);
-  --mountain-offset: max(
-    calc(var(--mountain-width) * 0.18),
-    calc(var(--mountain-width) - 37vw)
-  );
-  width: var(--mountain-width);
-  aspect-ratio: 650 / 858;
-  left: calc(-1 * var(--mountain-offset));
-  bottom: -10%;
-  opacity: 0.65;
+.visitation-flowers-right {
+  top: 0;
+  right: calc(-12 * var(--story-unit));
 }
-.mountains-right {
-  inset: auto calc(-1 * var(--mountain-offset)) -10% auto;
+.nativity-flowers-left {
+  left: calc(-13 * var(--story-unit));
+  top: calc(267 * var(--story-unit));
+}
+.nativity-flowers-right {
+  left: calc(225 * var(--story-unit));
+  top: calc(313 * var(--story-unit));
+}
+.visitation-flowers-right,
+.mountains-left {
   transform: scaleX(-1);
   --shadow-flip-x: -1;
   --gold-x: calc(100% - var(--lx, 50%));
 }
-.scene-nativity :is(.nativity, .nativity-angel, .bethlehem-star) {
-  z-index: 1;
+.mountains {
+  aspect-ratio: 650 / 858;
+}
+.mountains-left {
+  left: calc(-110 * var(--story-unit));
+  top: calc(4 * var(--story-unit));
+  width: calc(199 * var(--story-unit));
+}
+.mountains-right {
+  left: calc(136 * var(--story-unit));
+  top: calc(-32 * var(--story-unit));
+  width: calc(193 * var(--story-unit));
 }
 .nativity {
-  width: 80%;
-  height: 88%;
-  left: 10%;
-  bottom: 5%;
+  z-index: 1;
+  left: calc(2 * var(--story-unit));
+  top: var(--nativity-top);
+  width: var(--nativity-width);
+  aspect-ratio: 986 / 1200;
   --art-position: center top;
   --stand-glow-opacity: 1;
 }
@@ -461,17 +455,17 @@ button:focus-visible {
   mix-blend-mode: screen;
 }
 .nativity-angel {
-  width: 31%;
-  height: 55%;
-  top: 0;
-  right: 1%;
-  --art-position: center top;
+  z-index: 1;
+  left: calc(87 * var(--story-unit));
+  top: calc(173 * var(--story-unit));
+  width: calc(149 * var(--story-unit));
+  aspect-ratio: 570 / 910;
 }
 .bethlehem-star {
-  width: 23%;
-  height: 39%;
-  left: 4%;
-  top: 3%;
+  left: calc(-16 * var(--story-unit));
+  top: calc(-24 * var(--story-unit));
+  width: calc(280 * var(--story-unit));
+  aspect-ratio: 530 / 539;
 }
 
 .candles {
@@ -479,10 +473,10 @@ button:focus-visible {
   pointer-events: none;
   z-index: 3;
   left: 50%;
-  width: min(94%, 65svh);
+  top: var(--stand-top);
+  width: var(--stand-width);
   translate: -50% 0;
   aspect-ratio: 606 / 432;
-  bottom: -20px;
   overflow: hidden;
 }
 /* Crop the transparent margins of the fallback still. */
@@ -516,85 +510,36 @@ button:focus-visible {
 .message-slot {
   position: absolute;
   z-index: 7;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-}
-.prayer {
-  --paper-art: url('/art/prayer-paper.webp');
-  --foil-art: url('/art/prayer-foil.png');
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  width: min(clamp(244px, 25vw, 320px), 90vw, 51svh);
-  aspect-ratio: 487 / 849;
+  width: calc(90 * var(--story-unit));
+  translate: -50% 0;
   text-align: center;
-  container-type: inline-size;
+  color: var(--wine);
 }
-.paper {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--paper-art) center / contain no-repeat;
-}
-.foil {
-  position: absolute;
-  inset: 0;
-  mask: var(--foil-art) center / contain no-repeat;
-  background: radial-gradient(
-    circle 118px at var(--lx, 50%) var(--ly, 35%),
-    #fff8cd 0%,
-    #ffe496 29%,
-    #d5a653 56%,
-    #97652b 100%
-  );
-  animation: foil-glow 1.7s ease-in-out infinite alternate;
-}
-@keyframes foil-glow {
-  0%,
-  55%,
-  100% {
-    filter: brightness(1);
-  }
-  31%,
-  77% {
-    filter: brightness(1.17);
-  }
-}
-.prayer-copy {
-  position: relative;
-  padding: 12% 18%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-.prayer-copy svg {
-  width: 24px;
-  height: 24px;
-  color: #956d31;
-  flex: none;
-  margin-bottom: 13px;
-}
-.prayer-copy p {
+.scene-message {
   margin: 0;
-  color: #511e23;
-  font-size: clamp(0.875rem, 7.5cqw, 1.48rem);
-  line-height: 1.38;
+  font-size: clamp(0.75rem, 1.55cqw, 1.5rem);
+  line-height: 1.35;
   text-wrap: pretty;
-  overflow-wrap: anywhere;
+  text-shadow: 0 0 0.4em #fff9ef, 0 1px 2px #fff9ef;
 }
-.closing-mark {
-  margin-top: 11px;
-  color: #916d35;
-  font-size: 1.25rem;
-  line-height: 1;
+.scene-annunciation .message-slot {
+  left: calc(147 * var(--story-unit));
+  top: calc(159 * var(--story-unit));
+  width: calc(66 * var(--story-unit));
+}
+.scene-visitation .message-slot {
+  left: calc(74 * var(--story-unit));
+  top: calc(286 * var(--story-unit));
+  width: calc(72 * var(--story-unit));
+}
+.scene-nativity .message-slot {
+  left: calc(60 * var(--story-unit));
+  top: calc(346 * var(--story-unit));
+  width: calc(80 * var(--story-unit));
 }
 .gilded-icon,
 .censer,
-.candles,
-.prayer {
+.candles {
   --shadow-x: calc(var(--sx, 2px) * var(--shadow-flip-x, 1));
   --shadow-y: calc(var(--sy, 5px) * var(--shadow-flip-y, 1));
   filter: drop-shadow(var(--shadow-x) var(--shadow-y) 7px #30201385);
@@ -607,6 +552,13 @@ button:focus-visible {
     18px #302013a6
   );
 }
+@media (min-width: 768px) {
+  .bethlehem-star {
+    left: calc(54 * var(--story-unit));
+    top: calc(47.2 * var(--story-unit));
+    width: calc(140 * var(--story-unit));
+  }
+}
 @media (min-width: 900px) and (orientation: landscape) {
   .cursor-light {
     --candlelight-radius-x: 460px;
@@ -614,169 +566,19 @@ button:focus-visible {
     --candlelight-reveal-x: 525px;
     --candlelight-reveal-y: 510px;
   }
-  .opening {
-    --trinity-width: min(94vw, 172svh);
-    height: calc(var(--trinity-width) * 1700 / 1366);
-  }
-  .cover-art {
-    width: var(--trinity-width);
-  }
 }
 @media (max-width: 700px) {
   .censer {
     left: 1%;
-    height: 54%;
-  }
-  .gabriel {
-    width: min(83%, calc(max(320px, 100svh) * 0.84 * 787 / 1100));
-    left: 0;
-    top: 3%;
-    right: auto;
-    bottom: auto;
-  }
-  .mary {
-    width: 74%;
-    height: 82%;
-    right: 0;
-    bottom: 1%;
-    --art-position: right bottom;
-  }
-  .tree {
-    width: 37%;
-    height: 33%;
-    left: 0;
-    bottom: 0;
-  }
-  .nativity {
-    width: 100%;
-    height: 80%;
-    left: 0;
-    bottom: 6%;
-    --art-position: center bottom;
-  }
-  .bethlehem-star {
-    width: 36%;
-    height: 32%;
-    left: 1%;
-    top: 9%;
-  }
-  .nativity-angel {
-    width: 47%;
-    height: 44%;
-    top: 6%;
-    right: 0;
-  }
-  .mountains,
-  .mountains-right {
-    --mountain-width: min(78vw, 118svh);
-  }
-  .prayer {
-    width: min(75vw, 310px, 51svh);
+    height: 93.6%;
   }
 }
-@media (max-height: 570px) and (orientation: landscape) {
-  .prayer {
-    --paper-art: url('/art/prayer-wide.webp');
-    --foil-art: url('/art/prayer-wide-foil.png');
-    width: min(440px, 75vw, 155svh);
-    aspect-ratio: 620 / 300;
-  }
-  .prayer-copy {
-    padding: 8% 17%;
-  }
-  .prayer-copy svg,
-  .closing-mark {
-    display: none;
-  }
-  .prayer-copy p {
-    font-size: clamp(0.875rem, 4.5cqw, 1.1rem);
-  }
-}
-@media (width < 900px), (orientation: portrait), (hover: none), (pointer: coarse) {
-  .scene-annunciation {
-    --annunciation-top: calc(var(--trinity-overlap, 0px) + 20px);
-    --annunciation-fit-size: min(100vw, calc(max(320px, 100svh) - var(--annunciation-top) - 12px));
-    --annunciation-size: calc(var(--annunciation-fit-size) * 1.25);
-    --annunciation-scroll-height: 524svh;
-  }
-  .scene-annunciation .gabriel {
-    width: calc(var(--annunciation-size) * 0.66);
-    left: calc(50% - var(--annunciation-size) * 0.47);
-    top: var(--annunciation-top);
-    right: auto;
-    bottom: auto;
-  }
-  .scene-annunciation .mary {
-    width: calc(var(--annunciation-size) * 0.67);
-    height: auto;
-    aspect-ratio: 800 / 999;
-    left: calc(50% - var(--annunciation-size) * 0.15);
-    top: calc(var(--annunciation-top) + var(--annunciation-size) * 0.15);
-    right: auto;
-    bottom: auto;
-  }
-  .scene-annunciation .tree {
-    width: calc(var(--annunciation-size) * 0.38);
-    height: calc(var(--annunciation-size) * 0.35);
-    left: calc(50% - var(--annunciation-size) * 0.34);
-    top: calc(var(--annunciation-top) + var(--annunciation-size) * 0.59);
-    bottom: auto;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .scene-annunciation .icon-field {
-      --approach-progress: 0;
-      translate: 0 calc(-1 * var(--approach-distance, 0px) * var(--approach-progress) * var(--approach-progress) * (1 - var(--approach-progress)));
-    }
-    .scene-annunciation .message-slot {
-      inset: var(--annunciation-top) 0 auto;
-      height: var(--annunciation-fit-size);
-    }
-    .scene-visitation {
-      height: 610svh;
-      margin-top: -54svh;
-    }
-    .scene-visitation .stage {
-      overflow: visible;
-    }
-  }
-}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation: none !important;
     transition: none !important;
-  }
-  .scene {
-    height: auto;
-  }
-  .stage {
-    min-height: max(365px, 100svh);
-    height: auto;
-  }
-  .message-slot {
-    position: relative;
-    min-height: inherit;
-    padding: 52px 0;
-  }
-}
-@media (min-width: 900px) and (orientation: landscape) and (hover: hover) and (pointer: fine) {
-  .scene-annunciation .message-slot {
-    position: absolute;
-    inset: 50% 33% 11.3% 11.8%;
-    min-height: 0;
-    padding: 0;
-  }
-  .scene-annunciation .prayer {
-    --paper-art: url('/art/prayer-wide.webp');
-    --foil-art: url('/art/prayer-wide-foil.png');
-    width: min(100%, 80svh);
-    aspect-ratio: 620 / 300;
-  }
-  .scene-annunciation .prayer-copy {
-    padding: 6% 15%;
-  }
-  .scene-annunciation .prayer-copy p {
-    font-size: clamp(0.875rem, 3.8cqw, 1.48rem);
   }
 }
