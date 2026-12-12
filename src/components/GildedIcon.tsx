@@ -16,7 +16,6 @@ const haloArtwork = new Set([
   'visitation-mary',
   'elizabeth',
   'nativity',
-  'nativity-angel',
 ])
 
 export default function GildedIcon({

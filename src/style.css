@@ -417,7 +417,7 @@ button:focus-visible {
   top: calc(313 * var(--story-unit));
 }
 .visitation-flowers-right,
-.mountains-left {
+.mountains-right {
   transform: scaleX(-1);
   --shadow-flip-x: -1;
   --gold-x: calc(100% - var(--lx, 50%));
@@ -456,10 +456,10 @@ button:focus-visible {
 }
 .nativity-angel {
   z-index: 1;
-  left: calc(87 * var(--story-unit));
-  top: calc(173 * var(--story-unit));
-  width: calc(149 * var(--story-unit));
-  aspect-ratio: 570 / 910;
+  left: calc(45 * var(--story-unit));
+  top: calc(261 * var(--story-unit));
+  width: calc(205 * var(--story-unit));
+  aspect-ratio: 2048 / 1380;
 }
 .bethlehem-star {
   left: calc(-16 * var(--story-unit));

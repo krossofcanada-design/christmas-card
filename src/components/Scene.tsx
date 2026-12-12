@@ -36,7 +36,11 @@ function IconLayers({ id }: { id: SceneInfo['id'] }) {
       <Layer name="mountains mountains-left" file="mountains" />
       <Layer name="mountains mountains-right" file="mountains" />
       <Layer name="bethlehem-star" />
-      <Layer name="nativity-angel" />
+      <GildedIcon
+        className="layer nativity-angel"
+        file="nativity-angel"
+        goldMask="nativity-angel.webp"
+      />
       <Layer name="flowers nativity-flowers-left" file="flowers" />
       <Layer name="flowers nativity-flowers-right" file="flowers" />
       <GildedIcon className="layer nativity" file="nativity">
