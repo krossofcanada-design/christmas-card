@@ -1,5 +1,3 @@
-import { useLayoutEffect, useRef } from 'react'
-import { setupScene } from '../animation/scenes'
 import type { SceneInfo } from '../content/scenes'
 import { messages, messageLanguage } from '../content/messages'
 import CandleStand from './CandleStand'
@@ -52,18 +50,17 @@ function IconLayers({ id }: { id: SceneInfo['id'] }) {
 }
 
 export default function Scene({ scene }: { scene: SceneInfo }) {
-  const section = useRef<HTMLElement>(null)
-  useLayoutEffect(() => setupScene(section.current!), [scene.id])
-
   return (
-    <section className={`scene scene-${scene.id}`} id={scene.id} ref={section}>
+    <section className={`scene scene-${scene.id}`} id={scene.id}>
       <div className="stage">
         <div className="icon-field" role="img" aria-label={scene.art}>
           <IconLayers id={scene.id} />
         </div>
-        <div className="message-slot">
-          <p className="scene-message" lang={messageLanguage}>{messages[scene.id]}</p>
-        </div>
+        {messages[scene.id].map((message, index) => (
+          <div className={`message-slot message-slot-${index + 1}`} key={index}>
+            <p className="scene-message" lang={messageLanguage}>{message}</p>
+          </div>
+        ))}
       </div>
     </section>
   )

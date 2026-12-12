@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { setupReadingStops } from './animation/scenes'
 import Opening from './components/Opening'
 import Scene from './components/Scene'
 import Candlelight from './components/Candlelight'
@@ -13,22 +13,25 @@ const legacySceneIds = new Map<string, SceneInfo['id']>([
 
 export default function App() {
   const [showScrollCue, setShowScrollCue] = useState(() => window.scrollY <= 0)
+  const story = useRef<HTMLDivElement>(null)
+  const composition = useRef<HTMLElement>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const reading = setupReadingStops(story.current!, composition.current!)
     let live = true
     document.fonts.ready.then(() => {
       if (!live) return
-      ScrollTrigger.refresh()
       const anchor = window.location.hash.slice(1)
       const sceneId = legacySceneIds.get(anchor)
       const initial = document.getElementById(sceneId ?? anchor)
       if (sceneId && initial) {
         window.history.replaceState(window.history.state, '', `#${sceneId}`)
       }
-      if (initial) initial.scrollIntoView({ behavior: 'instant' })
+      if (initial) reading.scrollToSection(initial)
     })
     return () => {
       live = false
+      reading.destroy()
     }
   }, [])
   useEffect(() => {
@@ -45,21 +48,17 @@ export default function App() {
 
   return (
     <>
-      <main>
-        <div
-          className="mosaic"
-          aria-hidden="true"
-        >
-          <div className="mosaic-star-glow" />
-        </div>
-        <Opening />
-        {scenes.map((scene) => (
-          <Scene
-            key={scene.id}
-            scene={scene}
-          />
-        ))}
-      </main>
+      <div className="story-scroll" ref={story}>
+        <main ref={composition}>
+          <div className="mosaic" aria-hidden="true">
+            <div className="mosaic-star-glow" />
+          </div>
+          <Opening />
+          {scenes.map((scene) => (
+            <Scene key={scene.id} scene={scene} />
+          ))}
+        </main>
+      </div>
       <Candlelight />
       {showScrollCue && (
         <div className="scroll-cue" aria-hidden="true">
