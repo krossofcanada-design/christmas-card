@@ -14,8 +14,15 @@ const legacySceneIds = new Map<string, SceneInfo['id']>([
   ['foedslen', 'nativity'],
 ])
 
+function scrollToTop() {
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  document.getElementById('indledning')?.focus({ preventScroll: true })
+  window.scrollTo({ top: 0, behavior: reducedMotion ? 'instant' : 'smooth' })
+}
+
 export default function App() {
   const [showScrollCue, setShowScrollCue] = useState(() => window.scrollY <= 0)
+  const [atBottom, setAtBottom] = useState(false)
   const story = useRef<HTMLDivElement>(null)
   const composition = useRef<HTMLElement>(null)
 
@@ -35,6 +42,23 @@ export default function App() {
     return () => {
       live = false
       reading.destroy()
+    }
+  }, [])
+  useEffect(() => {
+    const card = story.current!
+    function updateBottom() {
+      setAtBottom(card.getBoundingClientRect().bottom <= document.documentElement.clientHeight + 1)
+    }
+
+    const observer = new ResizeObserver(updateBottom)
+    observer.observe(card)
+    window.addEventListener('scroll', updateBottom, { passive: true })
+    window.addEventListener('resize', updateBottom)
+    updateBottom()
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', updateBottom)
+      window.removeEventListener('resize', updateBottom)
     }
   }, [])
   useEffect(() => {
@@ -65,6 +89,11 @@ export default function App() {
         </main>)}
       </div>
       <Candlelight />
+      {atBottom && (
+        <button className="back-to-top" type="button" aria-label="Back to top" onClick={scrollToTop}>
+          <img src="./art/back-to-top.webp" width="27" height="192" alt="" />
+        </button>
+      )}
       {showScrollCue && (
         <div className="scroll-cue" aria-hidden="true">
           <span />

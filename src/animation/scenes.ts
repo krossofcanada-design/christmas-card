@@ -7,6 +7,7 @@ gsap.registerPlugin(ScrollTrigger, SplitText)
 export function setupReadingStops(story: HTMLElement, composition: HTMLElement) {
   const slots = Array.from(composition.querySelectorAll<HTMLElement>('.message-slot'))
   const wrappers = Array.from(story.querySelectorAll<HTMLElement>('.reading-stop'))
+  const parents = [story, ...wrappers]
   const wordCounts = slots.map((slot) => (slot.textContent ?? '').trim().split(/\s+/).length)
   const media = gsap.matchMedia()
   let stops: { start: number; naturalStart: number; distance: number; reveal: number }[] = []
@@ -21,19 +22,15 @@ export function setupReadingStops(story: HTMLElement, composition: HTMLElement) 
       const center = storyTop + bounds.top - compositionBounds.top + bounds.height / 2
       const naturalStart = Math.max(storyTop, center - viewport / 2)
       const lines = slot.querySelectorAll('.message-line').length
-      const reveal = Math.max(viewport * 0.4, lines * 48)
+      const reveal = Math.max(viewport * 1.8, lines * 216)
       const distance = reveal + Math.max(viewport * 0.65, wordCounts[index] * 24)
       const start = naturalStart + space
       space += distance
       return { start, naturalStart, distance, reveal }
     })
-    story.style.setProperty('--composition-height', `${compositionBounds.height}px`)
-    story.style.setProperty('--remaining-reading-space', `${space}px`)
-    // Each sticky wrapper is one reading interval shorter than its parent.
-    // The parent's bottom edge releases that stop without a scroll callback.
+    // Keep the reading intervals in normal flow so the wrapper heights follow the artwork.
     for (const [index, stop] of stops.entries()) {
-      space -= stop.distance
-      wrappers[index].style.setProperty('--remaining-reading-space', `${space}px`)
+      parents[index].style.setProperty('--reading-space', `${stop.distance}px`)
       wrappers[index].style.setProperty('--reading-top', `${storyTop - stop.naturalStart}px`)
     }
     story.dataset.readingStops = ''
@@ -90,10 +87,8 @@ export function setupReadingStops(story: HTMLElement, composition: HTMLElement) 
       for (const split of splits) split.revert()
       stops = []
       delete story.dataset.readingStops
-      story.style.removeProperty('--composition-height')
-      story.style.removeProperty('--remaining-reading-space')
+      for (const parent of parents) parent.style.removeProperty('--reading-space')
       for (const wrapper of wrappers) {
-        wrapper.style.removeProperty('--remaining-reading-space')
         wrapper.style.removeProperty('--reading-top')
       }
     }

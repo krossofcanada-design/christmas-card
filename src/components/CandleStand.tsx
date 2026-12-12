@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
@@ -200,13 +199,7 @@ export default function CandleStand() {
       // Modulate the finished reflection so overlapping candle stamps cannot flatten the pulse.
       reflectionCanvas?.style.setProperty('--candle-reflection-pulse', String(reflectionPulse))
       const reflectionRect = reflectionCanvas?.getBoundingClientRect()
-      if (haloCanvas && haloContext && field) {
-        // Place emitted light above the page dimmer. Clip it to the Nativity stage.
-        const fieldRect = field.getBoundingClientRect()
-        haloCanvas.style.translate = `${rect.left}px ${rect.top}px`
-        haloCanvas.style.width = `${rect.width}px`
-        haloCanvas.style.height = `${rect.height}px`
-        haloCanvas.style.clipPath = `inset(${Math.max(0, fieldRect.top - rect.top)}px 0 ${Math.max(0, rect.bottom - fieldRect.bottom)}px)`
+      if (haloCanvas && haloContext) {
         haloCanvas.style.opacity = String(opacity)
         haloCanvas.hidden = false
         prepareLightLayer(haloContext, rect, Math.min(devicePixelRatio, 1.5))
@@ -464,7 +457,7 @@ export default function CandleStand() {
         <img src="./art/candles-still.webp" alt="" loading="lazy" />
         <canvas ref={canvasRef} />
       </div>
-      {createPortal(<canvas ref={halosRef} className="candle-halos" aria-hidden="true" hidden />, document.body)}
+      <canvas ref={halosRef} className="candle-halos" aria-hidden="true" hidden />
     </>
   )
 }

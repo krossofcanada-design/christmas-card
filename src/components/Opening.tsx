@@ -7,6 +7,7 @@ export default function Opening() {
       className="opening"
       id="indledning"
       aria-label="The Trinity"
+      tabIndex={-1}
     >
       <div className="cover-art">
         <GildedIcon

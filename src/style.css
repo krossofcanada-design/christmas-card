@@ -1,4 +1,5 @@
 :root {
+  overscroll-behavior-y: none;
   font-family: 'Alegreya', Georgia, serif;
   font-weight: 500;
   font-synthesis: none;
@@ -22,11 +23,14 @@ body {
 .story-scroll {
   overflow-anchor: none;
 }
-.story-scroll[data-reading-stops],
-.story-scroll[data-reading-stops] .reading-stop {
-  height: calc(var(--composition-height) + var(--remaining-reading-space));
+.story-scroll[data-reading-stops]::after,
+.story-scroll[data-reading-stops] .reading-stop::after {
+  content: '';
+  display: block;
+  height: var(--reading-space, 0px);
 }
 .story-scroll[data-reading-stops] .reading-stop {
+  --reading-space: 0px;
   position: sticky;
   top: var(--reading-top);
 }
@@ -63,6 +67,36 @@ button {
 button:focus-visible {
   outline: 3px solid #a3631e;
   outline-offset: 4px;
+}
+.back-to-top {
+  position: fixed;
+  z-index: 32;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 84px;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: #360d12;
+  opacity: 0.75;
+}
+.back-to-top img {
+  display: block;
+  width: auto;
+  height: 64px;
+}
+@media (min-width: 768px) {
+  .back-to-top {
+    width: 64px;
+    height: 112px;
+    border-radius: 22px;
+  }
+  .back-to-top img {
+    height: 88px;
+  }
 }
 .opening {
   position: relative;
@@ -279,13 +313,22 @@ button:focus-visible {
   height: calc(354 * var(--story-unit));
 }
 .scene-nativity {
+  --stand-bottom-crop: 40px;
   --nativity-top: calc(375 * var(--story-unit));
   --nativity-width: calc(256 * var(--story-unit));
   --nativity-height: calc(var(--nativity-width) * 1200 / 986);
   --stand-gutter: clamp(12px, 3cqw, 44px);
   --stand-width: calc(100cqw - 2 * var(--stand-gutter));
   --stand-top: calc(var(--nativity-top) + var(--nativity-height) / 2);
-  height: calc(var(--stand-top) + var(--stand-width) * 432 / 606 - 40px);
+  height: calc(var(--stand-top) + var(--stand-width) * 432 / 606 - var(--stand-bottom-crop));
+}
+@media (max-width: 767px) {
+  main {
+    overflow: hidden;
+  }
+  .scene-nativity {
+    --stand-bottom-crop: 8px;
+  }
 }
 .stage {
   position: relative;
@@ -480,7 +523,8 @@ button:focus-visible {
   aspect-ratio: 530 / 539;
 }
 
-.candles {
+.candles,
+.candle-halos {
   position: absolute;
   pointer-events: none;
   z-index: 3;
@@ -510,10 +554,7 @@ button:focus-visible {
   visibility: visible;
 }
 .candle-halos {
-  position: fixed;
-  z-index: 16;
-  inset: 0 auto auto 0;
-  pointer-events: none;
+  z-index: 4;
   mix-blend-mode: screen;
 }
 .candles[data-ready='true'] img {
