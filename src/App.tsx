@@ -1,9 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { setupReadingStops } from './animation/scenes'
 import Opening from './components/Opening'
 import Scene from './components/Scene'
 import Candlelight from './components/Candlelight'
 import { scenes, type SceneInfo } from './content/scenes'
+import { messages } from './content/messages'
+
+const readingStops = scenes.flatMap(({ id }) => messages[id].map((_, index) => `${id}-${index}`))
 
 const legacySceneIds = new Map<string, SceneInfo['id']>([
   ['bebudelsen', 'annunciation'],
@@ -49,7 +52,9 @@ export default function App() {
   return (
     <>
       <div className="story-scroll" ref={story}>
-        <main ref={composition}>
+        {readingStops.reduceRight<ReactNode>((content, stop) => (
+          <div className="reading-stop" key={stop}>{content}</div>
+        ), <main ref={composition}>
           <div className="mosaic" aria-hidden="true">
             <div className="mosaic-star-glow" />
           </div>
@@ -57,7 +62,7 @@ export default function App() {
           {scenes.map((scene) => (
             <Scene key={scene.id} scene={scene} />
           ))}
-        </main>
+        </main>)}
       </div>
       <Candlelight />
       {showScrollCue && (

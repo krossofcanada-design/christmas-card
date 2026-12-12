@@ -21,7 +21,14 @@ body {
 }
 .story-scroll {
   overflow-anchor: none;
-  padding-bottom: var(--reading-space, 0px);
+}
+.story-scroll[data-reading-stops],
+.story-scroll[data-reading-stops] .reading-stop {
+  height: calc(var(--composition-height) + var(--remaining-reading-space));
+}
+.story-scroll[data-reading-stops] .reading-stop {
+  position: sticky;
+  top: var(--reading-top);
 }
 main {
   position: relative;
@@ -30,7 +37,6 @@ main {
   overflow: clip;
   /* Positions come from the 258 × 1600 layout reference and scale with its width. */
   --story-unit: calc(100cqw / 258);
-  translate: 0 var(--reading-offset, 0px);
 }
 body:has(.flame-cursor:not([hidden])) {
   cursor: none;
@@ -288,6 +294,7 @@ button:focus-visible {
 .icon-field {
   position: absolute;
   inset: 0;
+  z-index: 1;
 }
 .mosaic {
   --border-width: 2.8%;
@@ -514,7 +521,7 @@ button:focus-visible {
 }
 .message-slot {
   position: absolute;
-  z-index: 7;
+  z-index: 0;
   width: calc(90 * var(--story-unit));
   translate: -50% -50%;
   text-align: center;
