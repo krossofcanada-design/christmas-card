@@ -8,7 +8,10 @@ export function setupReadingStops(story: HTMLElement, composition: HTMLElement) 
   const slots = Array.from(composition.querySelectorAll<HTMLElement>('.message-slot'))
   const wrappers = Array.from(story.querySelectorAll<HTMLElement>('.reading-stop'))
   const parents = [story, ...wrappers]
-  const wordCounts = slots.map((slot) => (slot.textContent ?? '').trim().split(/\s+/).length)
+  const paragraphs = slots.map(slot => Array.from(slot.querySelectorAll('.scene-message > p')))
+  const wordCounts = paragraphs.map(parts =>
+    parts.map(part => part.textContent).join(' ').trim().split(/\s+/).length
+  )
   const media = gsap.matchMedia()
   let stops: { start: number; naturalStart: number; distance: number; reveal: number }[] = []
 
@@ -50,7 +53,7 @@ export function setupReadingStops(story: HTMLElement, composition: HTMLElement) 
     ScrollTrigger.addEventListener('refreshInit', measureStops)
 
     const splits = slots.map((slot, index) => SplitText.create(
-      slot.querySelector('.scene-message')!,
+      paragraphs[index],
       {
         type: 'lines',
         tag: 'span',
@@ -67,15 +70,15 @@ export function setupReadingStops(story: HTMLElement, composition: HTMLElement) 
             },
           })
 
-          // The slot clips a three-row paragraph. Move all its lines together.
-          const paragraph = slot.querySelector('.scene-message')!
+          // The slot clips a three-row message. Move all its lines together.
+          const message = slot.querySelector('.scene-message')!
           const row = 100 / 3
-          timeline.set(paragraph, { yPercent: row }, 0)
+          timeline.set(message, { yPercent: row }, 0)
           split.lines.forEach((line, i, lines) => {
             const full = i >= 3
             if (i > 0) {
               const offset = full ? 2 - i : 1 - i / 2
-              timeline.to(paragraph, { yPercent: offset * row, duration: 1 }, i)
+              timeline.to(message, { yPercent: offset * row, duration: 1 }, i)
             }
             if (full) {
               timeline.to(lines[i - 3], { opacity: 0, duration: 0.5 }, i)

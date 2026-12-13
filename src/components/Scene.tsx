@@ -58,7 +58,11 @@ export default function Scene({ scene }: { scene: SceneInfo }) {
         </div>
         {messages[scene.id].map((message, index) => (
           <div className={`message-slot message-slot-${index + 1}`} key={index}>
-            <p className="scene-message" lang={messageLanguage}>{message}</p>
+            <div className="scene-message" lang={messageLanguage}>
+              {message.split('\n').map((part, i) => (
+                <p key={i}>{part}</p>
+              ))}
+            </div>
           </div>
         ))}
       </div>
