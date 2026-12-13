@@ -573,7 +573,7 @@ button:focus-visible {
   margin: 0;
 }
 .scene-message {
-  font-size: clamp(0.75rem, 1.55cqw, 1.5rem);
+  font-size: clamp(0.875rem, 1.55cqw, 1.5rem);
   line-height: 1.35;
   text-wrap: pretty;
   text-shadow: 0 0 0.4em #fff9ef, 0 1px 2px #fff9ef;

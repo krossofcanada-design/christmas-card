@@ -9,9 +9,6 @@ export function setupReadingStops(story: HTMLElement, composition: HTMLElement) 
   const wrappers = Array.from(story.querySelectorAll<HTMLElement>('.reading-stop'))
   const parents = [story, ...wrappers]
   const paragraphs = slots.map(slot => Array.from(slot.querySelectorAll('.scene-message > p')))
-  const wordCounts = paragraphs.map(parts =>
-    parts.map(part => part.textContent).join(' ').trim().split(/\s+/).length
-  )
   const media = gsap.matchMedia()
   let stops: { start: number; naturalStart: number; distance: number; reveal: number }[] = []
 
@@ -20,13 +17,15 @@ export function setupReadingStops(story: HTMLElement, composition: HTMLElement) 
     const compositionBounds = composition.getBoundingClientRect()
     const storyTop = story.getBoundingClientRect().top + window.scrollY
     let space = 0
-    stops = slots.map((slot, index) => {
+    const revealScale = window.matchMedia('(pointer: coarse)').matches ? 0.5 : 1
+    const finalLineHold = Math.min(viewport * 0.12, 96)
+    stops = slots.map(slot => {
       const bounds = slot.getBoundingClientRect()
       const center = storyTop + bounds.top - compositionBounds.top + bounds.height / 2
       const naturalStart = Math.max(storyTop, center - viewport / 2)
       const lines = slot.querySelectorAll('.message-line').length
-      const reveal = Math.max(viewport * 1.8, lines * 216)
-      const distance = reveal + Math.max(viewport * 0.65, wordCounts[index] * 24)
+      const reveal = Math.max(viewport * 1.8, lines * 216) * revealScale
+      const distance = reveal + finalLineHold
       const start = naturalStart + space
       space += distance
       return { start, naturalStart, distance, reveal }
