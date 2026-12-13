@@ -90,8 +90,8 @@ export default function App() {
       </div>
       <Candlelight />
       {atBottom && (
-        <button className="back-to-top" type="button" aria-label="Back to top" onClick={scrollToTop}>
-          <img src="./art/back-to-top.webp" width="27" height="192" alt="" />
+        <button className="back-to-top" type="button" onClick={scrollToTop}>
+          Back to top
         </button>
       )}
       {showScrollCue && (

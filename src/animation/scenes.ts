@@ -58,19 +58,34 @@ export function setupReadingStops(story: HTMLElement, composition: HTMLElement) 
         autoSplit: true,
         onSplit(split) {
           scheduleRefresh()
-          const lineDuration = 1 / Math.max(1, split.lines.length)
-          return gsap.fromTo(split.lines, { opacity: 0, y: '0.3em' }, {
-            opacity: 1,
-            y: 0,
-            duration: lineDuration,
-            stagger: lineDuration,
-            ease: 'sine.inOut',
+          const timeline = gsap.timeline({
+            defaults: { ease: 'sine.inOut' },
             scrollTrigger: {
               start: () => stops[index].start,
               end: () => stops[index].start + stops[index].reveal,
               scrub: true,
             },
           })
+
+          // The slot clips a three-row paragraph. Move all its lines together.
+          const paragraph = slot.querySelector('.scene-message')!
+          const row = 100 / 3
+          timeline.set(paragraph, { yPercent: row }, 0)
+          split.lines.forEach((line, i, lines) => {
+            const full = i >= 3
+            if (i > 0) {
+              const offset = full ? 2 - i : 1 - i / 2
+              timeline.to(paragraph, { yPercent: offset * row, duration: 1 }, i)
+            }
+            if (full) {
+              timeline.to(lines[i - 3], { opacity: 0, duration: 0.5 }, i)
+            }
+            timeline.fromTo(line, { opacity: 0 }, {
+              opacity: 1,
+              duration: full ? 0.5 : 1,
+            }, full ? i + 0.5 : i)
+          })
+          return timeline
         },
       },
     ))
