@@ -15,7 +15,7 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. Scroll with a mouse, touchscreen, or keyboard. Move the pointer or drag a finger to guide the candlelight. At the end, **Back to top** returns to the opening icon.
+Open the local URL printed by Vite. Scroll with a mouse, touchscreen, or keyboard. Move the pointer or drag a finger to guide the candlelight. Once you scroll down, **Back to top** returns to the opening icon from anywhere in the card.
 
 ## Edit the messages
 
@@ -44,6 +44,8 @@ With reduced motion enabled, the full messages appear without the three-line lim
 - [Styles](src/style.css) control layout, Alegreya typography, paper texture, and gilding. [Candlelight](src/components/Candlelight.tsx) tracks pointer and touch input.
 - [Censer](src/components/Censer.tsx) controls the swing and smoke of `censer.glb`. Its fallback is `censer-still.webp`.
 - [Candle stand](src/components/CandleStand.tsx) loads `orthodox-candle-stand.glb` when the stand comes into view. [Flame animation](src/animation/flame.ts) supplies the flicker. The fallback is `candles-still.webp`.
+
+The seven shortest candles start lit. Click or tap an unlit wick, or focus it with Tab and press Enter or Space. Candles stay lit until the page reloads. To restore the fully lit stand, set `interactiveCandles` to `false` in [CandleStand.tsx](src/components/CandleStand.tsx).
 
 Both 3D components keep their still images visible if WebGL or model loading fails.
 

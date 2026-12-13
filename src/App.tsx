@@ -22,7 +22,7 @@ function scrollToTop() {
 
 export default function App() {
   const [showScrollCue, setShowScrollCue] = useState(() => window.scrollY <= 0)
-  const [atBottom, setAtBottom] = useState(false)
+  const [showBackToTop, setShowBackToTop] = useState(false)
   const story = useRef<HTMLDivElement>(null)
   const composition = useRef<HTMLElement>(null)
 
@@ -45,32 +45,15 @@ export default function App() {
     }
   }, [])
   useEffect(() => {
-    const card = story.current!
-    function updateBottom() {
-      setAtBottom(card.getBoundingClientRect().bottom <= document.documentElement.clientHeight + 1)
+    function updateScrollControls() {
+      const pastTop = window.scrollY > 0
+      setShowBackToTop(pastTop)
+      if (pastTop) setShowScrollCue(false)
     }
 
-    const observer = new ResizeObserver(updateBottom)
-    observer.observe(card)
-    window.addEventListener('scroll', updateBottom, { passive: true })
-    window.addEventListener('resize', updateBottom)
-    updateBottom()
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('scroll', updateBottom)
-      window.removeEventListener('resize', updateBottom)
-    }
-  }, [])
-  useEffect(() => {
-    function hideAfterScroll() {
-      if (window.scrollY <= 0) return
-      setShowScrollCue(false)
-      window.removeEventListener('scroll', hideAfterScroll)
-    }
-
-    window.addEventListener('scroll', hideAfterScroll, { passive: true })
-    hideAfterScroll()
-    return () => window.removeEventListener('scroll', hideAfterScroll)
+    window.addEventListener('scroll', updateScrollControls, { passive: true })
+    updateScrollControls()
+    return () => window.removeEventListener('scroll', updateScrollControls)
   }, [])
 
   return (
@@ -89,7 +72,7 @@ export default function App() {
         </main>)}
       </div>
       <Candlelight />
-      {atBottom && (
+      {showBackToTop && (
         <button className="back-to-top" type="button" onClick={scrollToTop}>
           Back to top
         </button>

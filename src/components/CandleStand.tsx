@@ -4,6 +4,13 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { createFlamePainter, flameFlicker, flameFrame } from '../animation/flame'
 
+// Set to false to restore the original, fully lit stand.
+const interactiveCandles = true
+// Ordered by measured wax height in orthodox-candle-stand.glb.
+const shortestCandles = new Set([8, 30, 18, 19, 14, 24, 12])
+
+type WickTarget = { id: number; x: number; y: number; lit: boolean; light: () => void }
+
 function makeFlameTextures() {
   // Share a few staggered phases across the candle bank to keep texture uploads small.
   return [0, 0.37, 0.73, 1.16].flatMap((phase) => {
@@ -99,7 +106,29 @@ export default function CandleStand() {
   const holder = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const halosRef = useRef<HTMLCanvasElement>(null)
+  const [targets, setTargets] = useState<WickTarget[]>([])
   const [ready, setReady] = useState(false)
+  const [hint, setHint] = useState<'waiting' | 'visible' | 'done'>('waiting')
+
+  useEffect(() => {
+    if (!ready || !interactiveCandles) return
+    // The tallest wicks sit about one fifth of the way down the stand.
+    // Separate thresholds prevent small scrolls from restarting the prompt.
+    const observer = new IntersectionObserver(entries => {
+      for (const { intersectionRatio } of entries) {
+        if (intersectionRatio < 0.15) setHint('waiting')
+        else if (intersectionRatio >= 0.25) setHint(current => current === 'waiting' ? 'visible' : current)
+      }
+    }, { threshold: [0.15, 0.25] })
+    observer.observe(holder.current!)
+    return () => observer.disconnect()
+  }, [ready])
+
+  useEffect(() => {
+    if (hint !== 'visible') return
+    const timer = window.setTimeout(() => setHint('done'), 6000)
+    return () => window.clearTimeout(timer)
+  }, [hint])
 
   useEffect(() => {
     const element = holder.current!
@@ -144,6 +173,7 @@ export default function CandleStand() {
     let flameTextures: ReturnType<typeof makeFlameTextures> = []
     let lastFlameFrame: number | undefined
     const flames: THREE.Mesh[] = []
+    const candles: { id: number; flame: THREE.Object3D; litAt: number; size: THREE.Vector3 }[] = []
     const wickLights: THREE.Vector4[] = []
     let started = false
     let disposed = false
@@ -209,7 +239,13 @@ export default function CandleStand() {
       let right = -Infinity
       let top = Infinity
       let bottom = -Infinity
+      let lightCount = 0
       for (const [index, source] of flames.entries()) {
+        const candle = candles[index]
+        if (!candle.flame.visible) continue
+        const strength = motion.matches ? 1 : Math.min(1, (elapsed - candle.litAt) / 0.4)
+        candle.flame.scale.copy(candle.size).multiplyScalar(strength)
+        lightCount += strength
         source.localToWorld(projectedFlame.set(0, 0.042, 0)).project(camera)
         const x = (projectedFlame.x + 1) * rect.width / 2
         const y = (1 - projectedFlame.y) * rect.height / 2
@@ -220,11 +256,11 @@ export default function CandleStand() {
         const phase = index * 2.39
         const flicker = 0.78 + 0.13 * Math.sin(elapsed * 5.2 + phase)
           + 0.08 * Math.sin(elapsed * 9.7 + phase * 0.61)
-        wickLights[index].w = flicker * 1.05
+        wickLights[index].w = flicker * 1.05 * strength
 
         if (haloContext && haloStamp) {
           const radius = rect.width * (0.039 + 0.007 * flicker)
-          haloContext.globalAlpha = flicker
+          haloContext.globalAlpha = flicker * strength
           haloContext.drawImage(haloStamp, x - radius, y - radius, radius * 2, radius * 2)
         }
         if (reflectionContext && reflectionRect && reflectionStamp) {
@@ -235,11 +271,12 @@ export default function CandleStand() {
           const radius = rect.width * (0.114 + 0.006 * reflectedFlicker)
           const iconX = rect.left + x - reflectionRect.left
           const iconY = rect.top + y - reflectionRect.top - radius * 0.95
-          reflectionContext.globalAlpha = 0.74 + 0.11 * reflectedFlicker
+          reflectionContext.globalAlpha = (0.74 + 0.11 * reflectedFlicker) * strength
           reflectionContext.drawImage(reflectionStamp, iconX - radius, iconY - radius, radius * 2, radius * 2)
         }
       }
-      if (flames.length) revealCandleLight(rect, left, right, top, bottom, opacity, reflectionPulse)
+      if (flames.length) candleFill.intensity = 0.65 * lightCount / flames.length
+      if (lightCount) revealCandleLight(rect, left, right, top, bottom, opacity, reflectionPulse)
     }
 
     function render(now: number) {
@@ -305,6 +342,27 @@ export default function CandleStand() {
       }
     }
 
+    function positionWicks() {
+      if (!interactiveCandles) return
+      setTargets(candles.map(candle => {
+        const point = candle.flame.getWorldPosition(new THREE.Vector3()).project(camera)
+        return {
+          id: candle.id,
+          lit: candle.flame.visible,
+          x: (1 + point.x) * 50,
+          y: (1 - point.y) * 50,
+          light() {
+            if (candle.flame.visible) return
+            candle.litAt = motion.matches ? -Infinity : elapsed
+            setHint('done')
+            candle.flame.visible = true
+            positionWicks()
+            wake()
+          },
+        }
+      }))
+    }
+
     function resize() {
       const { clientWidth: width, clientHeight: height } = element
       if (!renderer || !width || !height) return
@@ -312,6 +370,7 @@ export default function CandleStand() {
       camera.top = halfHeight
       camera.bottom = -halfHeight
       camera.updateProjectionMatrix()
+      positionWicks()
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75))
       renderer.setSize(width, height, false)
       wake()
@@ -351,20 +410,26 @@ export default function CandleStand() {
           flames.push(object)
           const wick = object.getWorldPosition(new THREE.Vector3())
           wickLights.push(new THREE.Vector4(wick.x, wick.y, wick.z, 0))
-          if (!flameTextures.length) return
-
-          object.geometry.computeBoundingBox()
-          const bounds = object.geometry.boundingBox!
-          const height = (bounds.max.y - bounds.min.y) * object.getWorldScale(worldScale).y
-          const size = height / flameFrame.flameHeight
-          const { material } = flameTextures[(flames.length - 1) % flameTextures.length]
-          const sprite = new THREE.Sprite(material)
-          sprite.position.copy(wick)
-          sprite.center.set(flameFrame.baseX / flameFrame.width, 1 - flameFrame.baseY / flameFrame.height)
-          sprite.scale.set(flameFrame.width * size, flameFrame.height * size, 1)
-          scene.add(sprite)
-          object.visible = false
+          let visual: THREE.Object3D = object
+          if (flameTextures.length) {
+            object.geometry.computeBoundingBox()
+            const bounds = object.geometry.boundingBox!
+            const height = (bounds.max.y - bounds.min.y) * object.getWorldScale(worldScale).y
+            const size = height / flameFrame.flameHeight
+            const { material } = flameTextures[(flames.length - 1) % flameTextures.length]
+            const sprite = new THREE.Sprite(material)
+            sprite.position.copy(wick)
+            sprite.center.set(flameFrame.baseX / flameFrame.width, 1 - flameFrame.baseY / flameFrame.height)
+            sprite.scale.set(flameFrame.width * size, flameFrame.height * size, 1)
+            scene.add(sprite)
+            object.visible = false
+            visual = sprite
+          }
+          const id = Number(object.name.slice('Flame_'.length))
+          visual.visible = !interactiveCandles || shortestCandles.has(id)
+          candles.push({ id, flame: visual, litAt: -Infinity, size: visual.scale.clone() })
         })
+        positionWicks()
         if (wickLights.length) waxMaterials.forEach((material) => lightWax(material, wickLights))
         wake()
       }, undefined, (error) => {
@@ -451,11 +516,39 @@ export default function CandleStand() {
     }
   }, [])
 
+  function lightNearest(clientX: number, clientY: number) {
+    const rect = holder.current!.getBoundingClientRect()
+    const distance = (target: WickTarget) => Math.hypot(
+      clientX - rect.left - target.x * rect.width / 100,
+      clientY - rect.top - target.y * rect.height / 100
+    )
+    // Include lit wicks so tapping one cannot ignite its neighbor.
+    targets.reduce((a, b) => distance(a) < distance(b) ? a : b).light()
+  }
+
   return (
     <>
-      <div className="candles" ref={holder} data-ready={ready} aria-hidden="true">
+      <div className="candles" ref={holder} data-ready={ready}>
         <img src="./art/candles-still.webp" alt="" loading="lazy" />
-        <canvas ref={canvasRef} />
+        <canvas ref={canvasRef} aria-hidden="true" />
+        {ready && interactiveCandles && targets.some(target => !target.lit) && (
+          <span className="candle-hint" data-visible={hint === 'visible'}>
+            Light a candle for your loved ones
+          </span>
+        )}
+        {ready && targets.map(target => !target.lit && (
+          <button
+            key={target.id}
+            type="button"
+            className="candle-wick"
+            aria-label={`Light candle ${target.id}`}
+            style={{ left: `${target.x}%`, top: `${target.y}%` }}
+            onClick={event => {
+              if (event.detail === 0) target.light()
+              else lightNearest(event.clientX, event.clientY)
+            }}
+          />
+        ))}
       </div>
       <canvas ref={halosRef} className="candle-halos" aria-hidden="true" hidden />
     </>

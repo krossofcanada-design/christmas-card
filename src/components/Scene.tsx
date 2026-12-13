@@ -44,7 +44,6 @@ function IconLayers({ id }: { id: SceneInfo['id'] }) {
       <GildedIcon className="layer nativity" file="nativity">
         <canvas className="nativity-candle-light" aria-hidden="true" />
       </GildedIcon>
-      <CandleStand />
     </>
   )
 }
@@ -56,6 +55,7 @@ export default function Scene({ scene }: { scene: SceneInfo }) {
         <div className="icon-field" role="img" aria-label={scene.art}>
           <IconLayers id={scene.id} />
         </div>
+        {scene.id === 'nativity' && <CandleStand />}
         {messages[scene.id].map((message, index) => (
           <div className={`message-slot message-slot-${index + 1}`} key={index}>
             <div className="scene-message" lang={messageLanguage}>
