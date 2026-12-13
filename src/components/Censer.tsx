@@ -203,13 +203,14 @@ export default function Censer() {
       wake()
     }
 
+    const touchLight = matchMedia('(pointer: coarse)')
     function trackPointer(event: PointerEvent) {
-      track(event.clientX, event.clientY)
+      if (!touchLight.matches && event.pointerType !== 'touch') track(event.clientX, event.clientY)
     }
 
-    function trackTouch(event: TouchEvent) {
-      const finger = event.touches[0]
-      if (finger) track(finger.clientX, finger.clientY)
+    function trackLight(event: Event) {
+      const { x, y } = (event as CustomEvent<{ x: number; y: number }>).detail
+      track(x, y)
     }
 
     function contextLost(event: Event) {
@@ -237,7 +238,7 @@ export default function Censer() {
     visibilityObserver.observe(element)
     window.addEventListener('pointermove', trackPointer, { passive: true })
     window.addEventListener('pointerdown', trackPointer, { passive: true })
-    window.addEventListener('touchmove', trackTouch, { passive: true })
+    window.addEventListener('candlelightmove', trackLight, { passive: true })
     document.addEventListener('visibilitychange', synchronize)
     canvas.addEventListener('webglcontextlost', contextLost)
     canvas.addEventListener('webglcontextrestored', contextRestored)
@@ -262,7 +263,7 @@ export default function Censer() {
       document.removeEventListener('visibilitychange', synchronize)
       window.removeEventListener('pointermove', trackPointer)
       window.removeEventListener('pointerdown', trackPointer)
-      window.removeEventListener('touchmove', trackTouch)
+      window.removeEventListener('candlelightmove', trackLight)
       canvas.removeEventListener('webglcontextlost', contextLost)
       canvas.removeEventListener('webglcontextrestored', contextRestored)
       if (model) disposeModel(model)

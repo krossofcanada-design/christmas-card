@@ -33,7 +33,12 @@ To add a stop, add a string to the scene’s array and position its numbered `.m
 
 ## Reading and accessibility
 
-The artwork pauses at each reading stop. The first line appears in the center, two lines share the space evenly, and a third fills the box. Each subsequent line moves the text up one row. Scrolling backward reverses the sequence.
+The artwork moves slowly as each message appears. The first line appears in the center, two lines share the space evenly, and a third fills the box. Each subsequent line moves the text up one row. Scrolling backward reverses the sequence.
+
+To restore the previous behavior, change either switch at the top of [scenes.ts](src/animation/scenes.ts) and run `npm run build` again.
+
+- Set `smoothTouchMessages` to `false` to restore the earlier pauses on touch devices. The final phone message keeps its smooth movement.
+- Set `smoothDesktopMessages` to `false` to restore the pauses for mouse and trackpad users.
 
 With reduced motion enabled, the full messages appear without the three-line limit or scroll pauses. The censer swing, smoke, and candle flicker stay still. Check longer edits at narrow screen widths in both motion settings to make sure the text fits the artwork.
 

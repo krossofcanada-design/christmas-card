@@ -1,13 +1,143 @@
 import { useEffect, useRef } from 'react'
 import { createCursorFlame } from '../animation/cursorFlame'
 
+// Keep the light in viewport coordinates while the artwork scrolls underneath.
+function setupTouchLight(light: HTMLElement) {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const icons = Array.from(document.querySelectorAll<HTMLElement>('.gilded-icon, .censer, .candles'))
+  let x = 0.5
+  let y = 0.48
+  let targetX = x
+  let targetY = y
+  let frame = 0
+  let previous = 0
+  let active: number | undefined
+  let hold: number | undefined
+
+  function update() {
+    if (frame) return
+    previous = performance.now()
+    frame = requestAnimationFrame(draw)
+  }
+
+  function draw(now: number) {
+    frame = 0
+    if (reduced.matches) return
+    const delta = Math.min(40, Math.max(0, now - previous))
+    previous = now
+    const ease = 1 - Math.exp(-delta / 145)
+    x += (targetX - x) * ease
+    y += (targetY - y) * ease
+
+    // Read geometry before writing styles. Only repaint gilding near the light.
+    const px = x * innerWidth
+    const py = y * innerHeight
+    const bounds = icons.map(icon => icon.getBoundingClientRect())
+    light.style.setProperty('--lx', px.toFixed(1) + 'px')
+    light.style.setProperty('--ly', py.toFixed(1) + 'px')
+    window.dispatchEvent(new CustomEvent('candlelightmove', { detail: { x: px, y: py } }))
+    bounds.forEach((rect, i) => {
+      const surface = icons[i]
+      const style = surface.style
+      if (rect.bottom >= 0 && rect.top <= innerHeight && rect.width) {
+        const dx = rect.left + rect.width / 2 - px
+        const dy = rect.top + rect.height / 2 - py
+        // The stand and censer already amplify their shadow offsets in CSS.
+        const reach = surface.classList.contains('gilded-icon') ? 9 : 3
+        const scale = reach / Math.max(110, Math.hypot(dx, dy))
+        style.setProperty('--sx', (dx * scale).toFixed(1) + 'px')
+        style.setProperty('--sy', (dy * scale).toFixed(1) + 'px')
+      }
+      if (rect.right < px - 130 || rect.left > px + 130 ||
+          rect.bottom < py - 130 || rect.top > py + 130) {
+        if (style.getPropertyValue('--lx')) {
+          style.removeProperty('--lx')
+          style.removeProperty('--ly')
+        }
+        return
+      }
+      style.setProperty('--lx', Math.round(px - rect.left) + 'px')
+      style.setProperty('--ly', Math.round(py - rect.top) + 'px')
+    })
+    if (Math.hypot(targetX - x, targetY - y) > 0.0005) frame = requestAnimationFrame(draw)
+  }
+
+  function follow(event: PointerEvent) {
+    targetX = event.clientX / innerWidth
+    targetY = event.clientY / innerHeight
+    update()
+  }
+
+  function cancel() {
+    window.clearTimeout(hold)
+    hold = undefined
+    active = undefined
+  }
+
+  function start(event: PointerEvent) {
+    cancel()
+    if (!event.isPrimary || reduced.matches) return
+    // Lighting a wick should not move the entire pool of light.
+    if (event.target instanceof Element && event.target.closest('.candle-wick')) return
+    active = event.pointerId
+    // Native scrolling cancels the pointer. Wait briefly before moving the light.
+    hold = window.setTimeout(() => {
+      hold = undefined
+      follow(event)
+    }, 100)
+  }
+
+  function move(event: PointerEvent) {
+    if (active === event.pointerId && hold === undefined) follow(event)
+  }
+
+  function end(event: PointerEvent) {
+    if (active !== event.pointerId) return
+    follow(event)
+    cancel()
+  }
+
+  function reset() {
+    cancel()
+    cancelAnimationFrame(frame)
+    frame = 0
+    for (const surface of [light, ...icons]) {
+      surface.style.removeProperty('--lx')
+      surface.style.removeProperty('--ly')
+      surface.style.removeProperty('--sx')
+      surface.style.removeProperty('--sy')
+    }
+    if (!reduced.matches) update()
+  }
+
+  const listeners = new AbortController()
+  const options = { passive: true, signal: listeners.signal }
+  window.addEventListener('pointerdown', start, options)
+  window.addEventListener('pointermove', move, options)
+  window.addEventListener('pointerup', end, options)
+  window.addEventListener('pointercancel', cancel, options)
+  window.addEventListener('scroll', update, options)
+  window.addEventListener('resize', update, options)
+  reduced.addEventListener('change', reset, options)
+  update()
+  return () => {
+    listeners.abort()
+    cancel()
+    cancelAnimationFrame(frame)
+  }
+}
+
 // Position the light and cast each foreground shadow away from it.
 export default function Candlelight() {
+  const dimmer = useRef<HTMLDivElement>(null)
   const flameCursor = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
     const canvas = flameCursor.current
     if (!canvas) return
+    if (matchMedia('(pointer: coarse)').matches && dimmer.current) {
+      return setupTouchLight(dimmer.current)
+    }
     const flame = createCursorFlame(canvas)
     const surfaces = Array.from(
       document.querySelectorAll<HTMLElement>(
@@ -98,6 +228,7 @@ export default function Candlelight() {
   return (
     <>
       <div
+        ref={dimmer}
         className="cursor-light cursor-light--dimmed"
         aria-hidden="true"
       />

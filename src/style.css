@@ -32,7 +32,6 @@ body {
 .story-scroll[data-reading-stops] .reading-stop {
   --reading-space: 0px;
   position: sticky;
-  top: var(--reading-top);
 }
 main {
   position: relative;
@@ -410,7 +409,7 @@ button:focus-visible {
   pointer-events: none;
   mask: var(--gold-mask) var(--art-position, center) / var(--art-fit, contain) no-repeat;
   background: radial-gradient(
-    circle 195px at var(--gold-x, var(--lx, 50%)) var(--gold-y, var(--ly, 50%)),
+    circle var(--gold-radius, 195px) at var(--gold-x, var(--lx, 50%)) var(--gold-y, var(--ly, 50%)),
     #fff4c9dc,
     #ffcc675c 48%,
     transparent 100%
@@ -424,7 +423,7 @@ button:focus-visible {
   pointer-events: none;
   mask: var(--halo-mask) var(--art-position, center) / var(--art-fit, contain) no-repeat;
   background: radial-gradient(
-    circle 195px at var(--gold-x, var(--lx, 50%)) var(--gold-y, var(--ly, 50%)),
+    circle var(--gold-radius, 195px) at var(--gold-x, var(--lx, 50%)) var(--gold-y, var(--ly, 50%)),
     rgb(255 208 124 / 78%),
     rgb(225 157 69 / 56%) 44%,
     transparent 100%
@@ -678,6 +677,45 @@ button:focus-visible {
   .censer {
     left: 1%;
     height: 93.6%;
+  }
+}
+
+/* Keep the light steady during swipes. Only the individual flames flicker. */
+@media (pointer: coarse) {
+  .cursor-light--dimmed {
+    animation: none;
+    background: radial-gradient(
+      circle clamp(140px, 42vw, 180px) at var(--lx, 50%) var(--ly, 48%),
+      rgb(255 204 119 / 12%) 0%,
+      transparent 24%,
+      rgb(36 15 3 / 18%) 60%,
+      rgb(14 6 1 / 48%) 94%,
+      rgb(10 4 0 / 56%) 122%
+    );
+    mask-image: var(--candle-stand-reveal, none);
+  }
+  .gilded-icon {
+    --gold-radius: clamp(90px, 29vw, 130px);
+    --lx: -200px;
+    --ly: -200px;
+  }
+  .mosaic-star-glow,
+  .gilded-icon::after,
+  .icon-halo-glow {
+    animation: none;
+    opacity: 0.85;
+  }
+  .mosaic-star-glow {
+    opacity: 0.25;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cursor-light--dimmed {
+      background: rgb(22 10 2 / 18%);
+    }
+    .gilded-icon {
+      --lx: 50%;
+      --ly: 50%;
+    }
   }
 }
 

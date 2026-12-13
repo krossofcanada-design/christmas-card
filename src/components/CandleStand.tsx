@@ -143,6 +143,11 @@ export default function CandleStand() {
     const reflectionStamp = reflectionContext && makeLightStamp(true)
     const projectedFlame = new THREE.Vector3()
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const touchLight = matchMedia('(pointer: coarse)')
+    const viewport = window.visualViewport
+    function magnified() {
+      return (viewport?.scale ?? 1) > 1.01
+    }
     const pointer = new THREE.Vector2()
     const camera = new THREE.OrthographicCamera(-1.115, 1.115, 1, -1, 0.1, 30)
     camera.position.set(0, 1.12, 6)
@@ -183,7 +188,11 @@ export default function CandleStand() {
     let hasPointer = false
     let frame = 0
     let previous = 0
-    let elapsed = 0
+    let lightTime = 0
+    let flameTime = 0
+    let lightingDirty = true
+    const ignitionDuration = 0.4
+    let ignitionEnd = 0
 
     function setReflections() {
       if (!renderer) return
@@ -223,9 +232,10 @@ export default function CandleStand() {
 
     function paintCandleLight(rect: DOMRect) {
       const opacity = Number(getComputedStyle(element).opacity)
-      const reflectionTime = motion.matches ? 0 : elapsed
-      const reflectionPulse = 0.51 + 0.27 * Math.sin(reflectionTime * 2.4)
-        + 0.12 * flameFlicker(reflectionTime)
+      const reflectionTime = motion.matches ? 0 : lightTime
+      // Keep the large mask steady on phones. Local flames still flicker at normal zoom.
+      const reflectionPulse = touchLight.matches ? 0.51
+        : 0.51 + 0.27 * Math.sin(reflectionTime * 2.4) + 0.12 * flameFlicker(reflectionTime)
       // Modulate the finished reflection so overlapping candle stamps cannot flatten the pulse.
       reflectionCanvas?.style.setProperty('--candle-reflection-pulse', String(reflectionPulse))
       const reflectionRect = reflectionCanvas?.getBoundingClientRect()
@@ -243,7 +253,7 @@ export default function CandleStand() {
       for (const [index, source] of flames.entries()) {
         const candle = candles[index]
         if (!candle.flame.visible) continue
-        const strength = motion.matches ? 1 : Math.min(1, (elapsed - candle.litAt) / 0.4)
+        const strength = motion.matches ? 1 : Math.min(1, (flameTime - candle.litAt) / ignitionDuration)
         candle.flame.scale.copy(candle.size).multiplyScalar(strength)
         lightCount += strength
         source.localToWorld(projectedFlame.set(0, 0.042, 0)).project(camera)
@@ -254,8 +264,8 @@ export default function CandleStand() {
         top = Math.min(top, y)
         bottom = Math.max(bottom, y)
         const phase = index * 2.39
-        const flicker = 0.78 + 0.13 * Math.sin(elapsed * 5.2 + phase)
-          + 0.08 * Math.sin(elapsed * 9.7 + phase * 0.61)
+        const flicker = 0.78 + 0.13 * Math.sin(lightTime * 5.2 + phase)
+          + 0.08 * Math.sin(lightTime * 9.7 + phase * 0.61)
         wickLights[index].w = flicker * 1.05 * strength
 
         if (haloContext && haloStamp) {
@@ -287,12 +297,21 @@ export default function CandleStand() {
 
       const delta = previous ? Math.min((now - previous) / 1000, 0.05) : 0
       previous = now
-      if (!motion.matches) elapsed += delta
-      const flameAnimationFrame = motion.matches ? -1 : Math.floor(elapsed * 30)
+      // Keep wick motion independent of the wider reflections and lighting.
+      const zoomed = magnified()
+      if (!motion.matches) {
+        flameTime += delta
+        if (!zoomed) lightTime += delta
+      }
+      const flameAnimationFrame = motion.matches ? -1 : Math.floor(flameTime * 30)
+      if (zoomed && !lightingDirty && flameAnimationFrame === lastFlameFrame) {
+        if (!motion.matches) wake(false)
+        return
+      }
       if (flameAnimationFrame !== lastFlameFrame) {
         lastFlameFrame = flameAnimationFrame
         for (const { paint, phase, texture } of flameTextures) {
-          paint(motion.matches ? phase : elapsed + phase)
+          paint(motion.matches ? phase : flameTime + phase)
           texture.needsUpdate = true
         }
       }
@@ -302,22 +321,26 @@ export default function CandleStand() {
       projectedPointer.set(((x - rect.left) / rect.width) * 2 - 1, 1 - ((y - rect.top) / rect.height) * 2)
       ray.setFromCamera(projectedPointer, camera)
       if (ray.ray.intersectPlane(lightPlane, lightTarget)) {
-        const ease = delta && !motion.matches ? 1 - Math.exp(-delta * 18) : 1
+        const ease = delta && !motion.matches && !touchLight.matches && !zoomed ? 1 - Math.exp(-delta * 18) : 1
         flame.position.lerp(lightTarget, ease)
       }
-      flame.intensity = motion.matches
+      flame.intensity = motion.matches || touchLight.matches
         ? 8
-        : 8 * (1 + 0.11 * Math.sin(elapsed * 11) + 0.06 * Math.sin(elapsed * 23))
-      paintCandleLight(rect)
+        : 8 * (1 + 0.11 * Math.sin(lightTime * 11) + 0.06 * Math.sin(lightTime * 23))
+      if (!zoomed || lightingDirty) {
+        paintCandleLight(rect)
+        lightingDirty = !motion.matches && flameTime < ignitionEnd
+      }
       renderer.render(scene, camera)
       if (!painted) {
         painted = true
         setReady(true)
       }
-      if (!motion.matches) wake()
+      if (!motion.matches) wake(false)
     }
 
-    function wake() {
+    function wake(refreshLight = true) {
+      if (refreshLight) lightingDirty = true
       if (!frame && model && visible && !document.hidden && contextAvailable) {
         frame = requestAnimationFrame(render)
       }
@@ -353,7 +376,8 @@ export default function CandleStand() {
           y: (1 - point.y) * 50,
           light() {
             if (candle.flame.visible) return
-            candle.litAt = motion.matches ? -Infinity : elapsed
+            candle.litAt = motion.matches ? -Infinity : flameTime
+            ignitionEnd = candle.litAt + ignitionDuration
             setHint('done')
             candle.flame.visible = true
             positionWicks()
@@ -445,12 +469,12 @@ export default function CandleStand() {
     }
 
     function trackPointer(event: PointerEvent) {
-      track(event.clientX, event.clientY)
+      if (!touchLight.matches && event.pointerType !== 'touch') track(event.clientX, event.clientY)
     }
 
-    function trackTouch(event: TouchEvent) {
-      const finger = event.touches[0]
-      if (finger) track(finger.clientX, finger.clientY)
+    function trackLight(event: Event) {
+      const { x, y } = (event as CustomEvent<{ x: number; y: number }>).detail
+      track(x, y)
     }
 
     function contextLost(event: Event) {
@@ -472,6 +496,14 @@ export default function CandleStand() {
       wake()
     }
 
+    let wasMagnified = magnified()
+    function zoomChanged() {
+      const zoomed = magnified()
+      if (zoomed === wasMagnified) return
+      wasMagnified = zoomed
+      wake()
+    }
+
     const sizeObserver = new ResizeObserver(resize)
     function refreshVisibility() {
       const bounds = (field ?? element).getBoundingClientRect()
@@ -481,11 +513,12 @@ export default function CandleStand() {
     }
 
     const visibilityObserver = new IntersectionObserver(refreshVisibility)
+    viewport?.addEventListener('resize', zoomChanged)
     sizeObserver.observe(element)
     visibilityObserver.observe(field ?? element)
     window.addEventListener('pointermove', trackPointer, { passive: true })
     window.addEventListener('pointerdown', trackPointer, { passive: true })
-    window.addEventListener('touchmove', trackTouch, { passive: true })
+    window.addEventListener('candlelightmove', trackLight, { passive: true })
     window.addEventListener('scroll', refreshVisibility, { passive: true })
     document.addEventListener('visibilitychange', synchronize)
     motion.addEventListener('change', synchronize)
@@ -494,11 +527,12 @@ export default function CandleStand() {
     return () => {
       disposed = true
       cancelAnimationFrame(frame)
+      viewport?.removeEventListener('resize', zoomChanged)
       sizeObserver.disconnect()
       visibilityObserver.disconnect()
       window.removeEventListener('pointermove', trackPointer)
       window.removeEventListener('pointerdown', trackPointer)
-      window.removeEventListener('touchmove', trackTouch)
+      window.removeEventListener('candlelightmove', trackLight)
       window.removeEventListener('scroll', refreshVisibility)
       document.removeEventListener('visibilitychange', synchronize)
       motion.removeEventListener('change', synchronize)

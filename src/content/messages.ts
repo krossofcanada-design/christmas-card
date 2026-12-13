@@ -11,6 +11,6 @@ export const messages = {
     'Only a greeting at the door, and already the joy of Christmas is being shared.',
   ],
   nativity: [
-    '“And the Word was made flesh, and dwelt among us.” John 1:14 (KJV)\nThe hands that fashioned the earth are small enough to curl around Mary’s finger. The One who gives breath to all creation draws his first breath in the night air of Bethlehem.',
+    '“And the Word was made flesh, and dwelt among us.” John 1:14 (KJV)\nThe One who gives breath to all creation draws His first breath in the night air of Bethlehem.',
   ],
 }
