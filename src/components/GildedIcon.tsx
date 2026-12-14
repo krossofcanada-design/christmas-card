@@ -18,6 +18,11 @@ const haloArtwork = new Set([
   'nativity',
 ])
 
+// The production stylesheet lives in assets/, one level below the page.
+function maskUrl(filename: string) {
+  return `url("${new URL(`./art/${filename}`, document.baseURI).href}")`
+}
+
 export default function GildedIcon({
   className,
   file,
@@ -28,8 +33,8 @@ export default function GildedIcon({
 }: Props) {
   const hasHalo = haloArtwork.has(file)
   const mask = {
-    '--gold-mask': `url("./art/${goldMask}")`,
-    ...(hasHalo && { '--halo-mask': `url("./art/${file}-halo.png")` }),
+    '--gold-mask': maskUrl(goldMask),
+    ...(hasHalo && { '--halo-mask': maskUrl(`${file}-halo.png`) }),
   } as CSSProperties
   return (
     <div

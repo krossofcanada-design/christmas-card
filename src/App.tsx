@@ -1,12 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { setupReadingStops } from './animation/scenes'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { paceArtwork } from './animation/pace'
 import Opening from './components/Opening'
 import Scene from './components/Scene'
 import Candlelight from './components/Candlelight'
 import { scenes, type SceneInfo } from './content/scenes'
-import { messages } from './content/messages'
-
-const readingStops = scenes.flatMap(({ id }) => messages[id].map((_, index) => `${id}-${index}`))
 
 const legacySceneIds = new Map<string, SceneInfo['id']>([
   ['bebudelsen', 'annunciation'],
@@ -23,13 +20,12 @@ function scrollToTop() {
 export default function App() {
   const [showScrollCue, setShowScrollCue] = useState(() => window.scrollY <= 0)
   const [showBackToTop, setShowBackToTop] = useState(false)
-  const story = useRef<HTMLDivElement>(null)
-  const composition = useRef<HTMLElement>(null)
 
+  const artwork = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
-    const reading = setupReadingStops(story.current!, composition.current!)
+    const pace = paceArtwork(artwork.current!)
     let live = true
-    document.fonts.ready.then(() => {
+    function followHash() {
       if (!live) return
       const anchor = window.location.hash.slice(1)
       const sceneId = legacySceneIds.get(anchor)
@@ -37,11 +33,14 @@ export default function App() {
       if (sceneId && initial) {
         window.history.replaceState(window.history.state, '', `#${sceneId}`)
       }
-      if (initial) reading.scrollToSection(initial)
-    })
+      if (initial) pace.reveal(initial)
+    }
+    document.fonts.ready.then(followHash)
+    window.addEventListener('hashchange', followHash)
     return () => {
       live = false
-      reading.destroy()
+      window.removeEventListener('hashchange', followHash)
+      pace.destroy()
     }
   }, [])
   useEffect(() => {
@@ -58,18 +57,18 @@ export default function App() {
 
   return (
     <>
-      <div className="story-scroll" ref={story}>
-        {readingStops.reduceRight<ReactNode>((content, stop) => (
-          <div className="reading-stop" key={stop}>{content}</div>
-        ), <main ref={composition}>
-          <div className="mosaic" aria-hidden="true">
-            <div className="mosaic-star-glow" />
-          </div>
-          <Opening />
-          {scenes.map((scene) => (
-            <Scene key={scene.id} scene={scene} />
-          ))}
-        </main>)}
+      <div className="art-track">
+        <div className="art-frame">
+          <main ref={artwork}>
+            <div className="mosaic" aria-hidden="true">
+              <div className="mosaic-star-glow" />
+            </div>
+            <Opening />
+            {scenes.map((scene) => (
+              <Scene key={scene.id} scene={scene} />
+            ))}
+          </main>
+        </div>
       </div>
       <Candlelight />
       {showBackToTop && (

@@ -20,18 +20,16 @@ body {
     linear-gradient(#fbf8efc4, #f9f4e7a8),
     url('/art/paper-grain.webp') repeat;
 }
-.story-scroll {
-  overflow-anchor: none;
-}
-.story-scroll[data-reading-stops]::after,
-.story-scroll[data-reading-stops] .reading-stop::after {
-  content: '';
-  display: block;
-  height: var(--reading-space, 0px);
-}
-.story-scroll[data-reading-stops] .reading-stop {
-  --reading-space: 0px;
-  position: sticky;
+@media (prefers-reduced-motion: no-preference) {
+  .art-track {
+    overflow-anchor: none;
+  }
+  .art-frame {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    overflow: clip;
+  }
 }
 main {
   position: relative;
@@ -600,49 +598,6 @@ button:focus-visible {
 .candles[data-ready='true'] img {
   visibility: hidden;
 }
-.message-slot {
-  position: absolute;
-  z-index: 0;
-  width: calc(90 * var(--story-unit));
-  translate: -50% -50%;
-  text-align: center;
-  color: var(--wine);
-}
-.scene-message > p {
-  margin: 0;
-}
-.scene-message {
-  font-size: clamp(0.875rem, 1.55cqw, 1.5rem);
-  line-height: 1.35;
-  text-wrap: pretty;
-  text-shadow: 0 0 0.4em #fff9ef, 0 1px 2px #fff9ef;
-}
-[data-reading-stops] .scene-message {
-  height: 3lh;
-}
-[data-reading-stops] .message-slot {
-  overflow: clip;
-}
-.scene-annunciation .message-slot {
-  left: calc(201 * var(--story-unit));
-  top: calc(43 * var(--story-unit));
-  width: calc(80 * var(--story-unit));
-}
-.scene-visitation .message-slot-1 {
-  left: calc(167 * var(--story-unit));
-  top: calc(61 * var(--story-unit));
-  width: calc(80 * var(--story-unit));
-}
-.scene-visitation .message-slot-2 {
-  left: calc(75 * var(--story-unit));
-  top: calc(309 * var(--story-unit));
-  width: calc(80 * var(--story-unit));
-}
-.scene-nativity .message-slot {
-  left: calc(64 * var(--story-unit));
-  top: calc(369 * var(--story-unit));
-  width: calc(50 * var(--story-unit));
-}
 .gilded-icon,
 .censer,
 .candles {
@@ -680,7 +635,7 @@ button:focus-visible {
   }
 }
 
-/* Keep the light steady during swipes. Only the individual flames flicker. */
+/* Disable automatic flicker on touchscreens. Only the individual flames flicker. */
 @media (pointer: coarse) {
   .cursor-light--dimmed {
     animation: none;

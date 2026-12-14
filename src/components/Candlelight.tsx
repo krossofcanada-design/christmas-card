@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { createCursorFlame } from '../animation/cursorFlame'
+import { guideLight } from '../animation/storyLight'
 
-// Keep the light in viewport coordinates while the artwork scrolls underneath.
 function setupTouchLight(light: HTMLElement) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const icons = Array.from(document.querySelectorAll<HTMLElement>('.gilded-icon, .censer, .candles'))
+  let initial = true
   let x = 0.5
   let y = 0.48
   let targetX = x
@@ -23,6 +24,7 @@ function setupTouchLight(light: HTMLElement) {
   function draw(now: number) {
     frame = 0
     if (reduced.matches) return
+    const bounds = icons.map(icon => icon.getBoundingClientRect())
     const delta = Math.min(40, Math.max(0, now - previous))
     previous = now
     const ease = 1 - Math.exp(-delta / 145)
@@ -32,7 +34,6 @@ function setupTouchLight(light: HTMLElement) {
     // Read geometry before writing styles. Only repaint gilding near the light.
     const px = x * innerWidth
     const py = y * innerHeight
-    const bounds = icons.map(icon => icon.getBoundingClientRect())
     light.style.setProperty('--lx', px.toFixed(1) + 'px')
     light.style.setProperty('--ly', py.toFixed(1) + 'px')
     window.dispatchEvent(new CustomEvent('candlelightmove', { detail: { x: px, y: py } }))
@@ -84,7 +85,7 @@ function setupTouchLight(light: HTMLElement) {
     hold = window.setTimeout(() => {
       hold = undefined
       follow(event)
-    }, 100)
+    }, 220)
   }
 
   function move(event: PointerEvent) {
@@ -98,6 +99,7 @@ function setupTouchLight(light: HTMLElement) {
   }
 
   function reset() {
+    initial = true
     cancel()
     cancelAnimationFrame(frame)
     frame = 0
@@ -116,11 +118,28 @@ function setupTouchLight(light: HTMLElement) {
   window.addEventListener('pointermove', move, options)
   window.addEventListener('pointerup', end, options)
   window.addEventListener('pointercancel', cancel, options)
-  window.addEventListener('scroll', update, options)
+  const stopGuide = guideLight((px, py) => {
+    cancel()
+    targetX = px / innerWidth
+    targetY = py / innerHeight
+    if (initial) {
+      x = targetX
+      y = targetY
+      initial = false
+    }
+    update()
+  })
+  // Only claim single-finger drags after a deliberate hold. Swipes still scroll.
+  window.addEventListener('touchmove', event => {
+    if (active !== undefined && hold === undefined && event.touches.length === 1 && event.cancelable) {
+      event.preventDefault()
+    }
+  }, { passive: false, signal: listeners.signal })
   window.addEventListener('resize', update, options)
   reduced.addEventListener('change', reset, options)
   update()
   return () => {
+    stopGuide()
     listeners.abort()
     cancel()
     cancelAnimationFrame(frame)
@@ -153,6 +172,7 @@ export default function Candlelight() {
       frame = 0
       const lightX = hasMoved ? x : innerWidth * 0.69
       const lightY = hasMoved ? y : innerHeight * 0.48
+      window.dispatchEvent(new CustomEvent('candlelightmove', { detail: { x: lightX, y: lightY } }))
       const bounds = surfaces.map((surface) => surface.getBoundingClientRect())
       for (const [index, surface] of surfaces.entries()) {
         const rect = bounds[index]
@@ -205,7 +225,11 @@ export default function Candlelight() {
       if (finger) track(finger.clientX, finger.clientY)
     }
     const passive = { passive: true }
-    draw()
+    const stopGuide = guideLight((px, py) => {
+      hideFlame()
+      track(px, py)
+    })
+    update()
     window.addEventListener('pointermove', pointer, passive)
     window.addEventListener('pointerdown', pointer, passive)
     document.documentElement.addEventListener('pointerleave', hideFlame)
@@ -215,6 +239,7 @@ export default function Candlelight() {
     window.addEventListener('resize', update)
     return () => {
       cancelAnimationFrame(frame)
+      stopGuide()
       flame?.dispose()
       window.removeEventListener('pointermove', pointer)
       window.removeEventListener('pointerdown', pointer)

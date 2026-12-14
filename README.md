@@ -1,6 +1,6 @@
 # Christmas by Candlelight
 
-An interactive Orthodox Christmas card built with React, TypeScript, and Vite. GSAP SplitText and ScrollTrigger reveal the words as the reader scrolls. Three.js renders the censer and candle stand, while a moving candlelight effect illuminates the icons.
+An interactive Orthodox Christmas card built with React, TypeScript, and Vite. GSAP ScrollTrigger guides the candlelight across the artwork. Three.js renders the censer and candle stand, while a moving candlelight effect illuminates the icons.
 
 ## The mystery of the Nativity/Christmas
 
@@ -17,35 +17,14 @@ npm run dev
 
 Open the local URL printed by Vite. Scroll with a mouse, touchscreen, or keyboard. Move the pointer or drag a finger to guide the candlelight. Once you scroll down, **Back to top** returns to the opening icon from anywhere in the card.
 
-## Edit the messages
+The light starts on the censer and follows the icons as you scroll in either direction. Move the pointer or tap and drag to explore. Scrolling resumes the guided path. Reduced motion disables automatic travel.
 
-[Messages](src/content/messages.ts) contains four English text entries across three scenes. Each entry creates a separate reading stop. Append the fragment in the last column to the card’s URL to open a scene directly.
-
-| Scene | Reading stops | URL fragment |
-| --- | --- | --- |
-| Annunciation | Luke 1:38 and a reflection together | `#annunciation` |
-| Visitation | Luke 1:44 first, then a reflection at a second stop | `#visitation` |
-| Nativity | John 1:14 and a reflection together | `#nativity` |
-
-The Scripture excerpts use the King James Version (KJV). To start a new paragraph within the same stop, type `\n` inside the string. For example, the Annunciation message uses `(KJV)\nThe Word`. Each paragraph wraps independently and the two scroll together.
-
-To add a stop, add a string to the scene’s array and position its numbered `.message-slot` in [the stylesheet](src/style.css). The two Visitation slots show how to give each stop a different position. Update `messageLanguage` if you translate the messages. The page language, browser title, and description are in [index.html](index.html).
-
-## Reading and accessibility
-
-The artwork moves slowly as each message appears. The first line appears in the center, two lines share the space evenly, and a third fills the box. Each subsequent line moves the text up one row. Scrolling backward reverses the sequence.
-
-To restore the previous behavior, change either switch at the top of [scenes.ts](src/animation/scenes.ts) and run `npm run build` again.
-
-- Set `smoothTouchMessages` to `false` to restore the earlier pauses on touch devices. The final phone message keeps its smooth movement.
-- Set `smoothDesktopMessages` to `false` to restore the pauses for mouse and trackpad users.
-
-With reduced motion enabled, the full messages appear without the three-line limit or scroll pauses. The censer swing, smoke, and candle flicker stay still. Check longer edits at narrow screen widths in both motion settings to make sure the text fits the artwork.
+The scene links are `#annunciation`, `#visitation` and `#nativity`.
 
 ## Artwork and animation
 
 - [Scene definitions](src/content/scenes.ts) set the order and image descriptions. [Opening](src/components/Opening.tsx) and [Scene](src/components/Scene.tsx) assemble the artwork from `public/art/`.
-- [Reading stops](src/animation/scenes.ts) measure the wrapped lines and control reveal timing and reading time. [App](src/App.tsx) handles scene links, the opening scroll cue, and the return button.
+- [Story light](src/animation/storyLight.ts) defines the path across the artwork. [App](src/App.tsx) handles scene links, the opening scroll cue, and the return button.
 - [Styles](src/style.css) control layout, Alegreya typography, paper texture, and gilding. [Candlelight](src/components/Candlelight.tsx) tracks pointer and touch input.
 - [Censer](src/components/Censer.tsx) controls the swing and smoke of `censer.glb`. Its fallback is `censer-still.webp`.
 - [Candle stand](src/components/CandleStand.tsx) loads `orthodox-candle-stand.glb` when the stand comes into view. [Flame animation](src/animation/flame.ts) supplies the flicker. The fallback is `candles-still.webp`.

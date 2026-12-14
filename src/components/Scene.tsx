@@ -1,5 +1,4 @@
 import type { SceneInfo } from '../content/scenes'
-import { messages, messageLanguage } from '../content/messages'
 import CandleStand from './CandleStand'
 import GildedIcon from './GildedIcon'
 
@@ -56,15 +55,6 @@ export default function Scene({ scene }: { scene: SceneInfo }) {
           <IconLayers id={scene.id} />
         </div>
         {scene.id === 'nativity' && <CandleStand />}
-        {messages[scene.id].map((message, index) => (
-          <div className={`message-slot message-slot-${index + 1}`} key={index}>
-            <div className="scene-message" lang={messageLanguage}>
-              {message.split('\n').map((part, i) => (
-                <p key={i}>{part}</p>
-              ))}
-            </div>
-          </div>
-        ))}
       </div>
     </section>
   )

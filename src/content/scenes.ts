@@ -1,5 +1,3 @@
-import { messages } from './messages'
-
 export const scenes = [
   {
     id: 'annunciation',
@@ -10,5 +8,5 @@ export const scenes = [
     id: 'nativity',
     art: 'A star and an angel above the Nativity icon, with lit candles in front.',
   },
-] as const satisfies ReadonlyArray<{ id: keyof typeof messages; art: string }>
+] as const
 export type SceneInfo = (typeof scenes)[number]
