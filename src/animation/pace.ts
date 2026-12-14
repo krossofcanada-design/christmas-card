@@ -1,16 +1,22 @@
 // Native scroll distance per unit of artwork travel.
-const distance = 2.2
+const distance = 3
 
 // Fractions within each painted layer, in reading order.
 const route: [string, number, number][] = [
   ['censer', 0.5, 0.8],
   ['trinity', 0.53, 0.55],
+  ['annunciation-title', 0.5, 0.55],
+  ['annunciation-verse', 0.5, 0.5],
   ['gabriel', 0.56, 0.25],
   ['mary', 0.56, 0.24],
   ['visitation-mary', 0.55, 0.24],
+  ['visitation-title', 0.5, 0.55],
   ['elizabeth', 0.47, 0.23],
+  ['visitation-verse', 0.5, 0.5],
   ['bethlehem-star', 0.5, 0.37],
+  ['nativity-title', 0.5, 0.55],
   ['nativity-angel', 0.5, 0.45],
+  ['nativity-verse', 0.5, 0.5],
   ['nativity', 0.5, 0.48],
 ]
 
@@ -38,31 +44,25 @@ export function measurePath(art: HTMLElement) {
     last.at = Math.min(last.at, max)
     if (last.at < max) points.push({ ...last, at: max })
   }
-  // Center the final pool on the visible image, including on short screens.
+  // Rest 25 CSS pixels below the visible center of the Nativity icon.
   const finish = points.at(-1)
   if (finish?.name === 'nativity') {
     const icon = document.querySelector('.nativity')!.getBoundingClientRect()
     const top = Math.max(max, icon.top - origin)
     const bottom = Math.min(art.offsetHeight, icon.bottom - origin)
-    if (bottom > top) finish.y = (top + bottom) / 2
+    if (bottom > top) finish.y = (top + bottom) / 2 + 25
   }
   // On tall phones the entire finale can be visible before the last scroll.
   for (let i = points.length - 2; i >= 0; i--) {
     points[i].at = Math.min(points[i].at, points[i + 1].at - gap)
   }
-  const start = points.find(p => p.name === 'elizabeth')?.at ?? 0
-  const end = points.find(p => p.name === 'nativity-angel')?.at ?? start
-  const slower = (distance + 0.5) / 0.9
-  const span = end - start
 
   function scrollFor(position: number) {
-    const inside = Math.max(0, Math.min(position - start, span))
-    return position * distance + inside * (slower - distance)
+    return position * distance
   }
 
   function offset(scroll: number) {
-    const inside = Math.max(0, Math.min(scroll - start * distance, span * slower))
-    return Math.min(max, Math.max(0, (scroll - inside) / distance + inside / slower))
+    return Math.min(max, Math.max(0, scroll / distance))
   }
   return { points, scrollFor, offset, length: scrollFor(max) }
 }

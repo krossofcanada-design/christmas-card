@@ -4,7 +4,7 @@ import { guideLight } from '../animation/storyLight'
 
 function setupTouchLight(light: HTMLElement) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  const icons = Array.from(document.querySelectorAll<HTMLElement>('.gilded-icon, .censer, .candles'))
+  const icons = Array.from(document.querySelectorAll<HTMLElement>('.gilded-icon, .censer, .candles, .gildable'))
   let initial = true
   let x = 0.5
   let y = 0.48
@@ -225,10 +225,6 @@ export default function Candlelight() {
       if (finger) track(finger.clientX, finger.clientY)
     }
     const passive = { passive: true }
-    const stopGuide = guideLight((px, py) => {
-      hideFlame()
-      track(px, py)
-    })
     update()
     window.addEventListener('pointermove', pointer, passive)
     window.addEventListener('pointerdown', pointer, passive)
@@ -239,7 +235,6 @@ export default function Candlelight() {
     window.addEventListener('resize', update)
     return () => {
       cancelAnimationFrame(frame)
-      stopGuide()
       flame?.dispose()
       window.removeEventListener('pointermove', pointer)
       window.removeEventListener('pointerdown', pointer)

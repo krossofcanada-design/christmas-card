@@ -1,6 +1,6 @@
 # Christmas by Candlelight
 
-An interactive Orthodox Christmas card built with React, TypeScript, and Vite. GSAP ScrollTrigger guides the candlelight across the artwork. Three.js renders the censer and candle stand, while a moving candlelight effect illuminates the icons.
+An interactive Orthodox Christmas card built with React, TypeScript, and Vite. GSAP ScrollTrigger guides the candlelight on touchscreens. Three.js renders the censer and candle stand, while a moving candlelight effect illuminates the icons.
 
 ## The mystery of the Nativity/Christmas
 
@@ -17,7 +17,7 @@ npm run dev
 
 Open the local URL printed by Vite. Scroll with a mouse, touchscreen, or keyboard. Move the pointer or drag a finger to guide the candlelight. Once you scroll down, **Back to top** returns to the opening icon from anywhere in the card.
 
-The light starts on the censer and follows the icons as you scroll in either direction. Move the pointer or tap and drag to explore. Scrolling resumes the guided path. Reduced motion disables automatic travel.
+With a mouse or trackpad, the light stays at the cursor as you scroll. On touchscreens, the light starts on the censer and follows the icons as you scroll in either direction. Tap or hold and drag to explore. Scrolling resumes the guided path. Reduced motion disables automatic travel.
 
 The scene links are `#annunciation`, `#visitation` and `#nativity`.
 

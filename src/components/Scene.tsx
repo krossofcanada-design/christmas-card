@@ -51,6 +51,38 @@ export default function Scene({ scene }: { scene: SceneInfo }) {
   return (
     <section className={`scene scene-${scene.id}`} id={scene.id}>
       <div className="stage">
+        <GildedIcon
+          className={`layer scene-title ${scene.id}-title`}
+          file={`${scene.id}-title`}
+          goldMask={`${scene.id}-title.webp`}
+          alt={scene.title}
+        />
+        {scene.id === 'annunciation' && (
+          <blockquote className="annunciation-verse gildable">
+            “That holy thing which<br />
+            shall be born of thee<br />
+            shall be called the<br />
+            Son of God.”
+            <cite>St. Luke 1:35b</cite>
+          </blockquote>
+        )}
+        {scene.id === 'visitation' && (
+          <blockquote className="visitation-verse gildable">
+            “Blessèd art thou<br />
+            among women, and<br />
+            blessèd is the fruit<br />
+            of thy womb.”
+            <cite>St. Luke 1:42</cite>
+          </blockquote>
+        )}
+        {scene.id === 'nativity' && (
+          <blockquote className="nativity-verse gildable">
+            “And the Word was<br />
+            made flesh, and<br />
+            dwelt among us.”
+            <cite>St. John 1:14a</cite>
+          </blockquote>
+        )}
         <div className="icon-field" role="img" aria-label={scene.art}>
           <IconLayers id={scene.id} />
         </div>

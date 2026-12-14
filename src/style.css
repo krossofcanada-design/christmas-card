@@ -1,3 +1,10 @@
+/* Old Newspaper Types by Manfred Klein */
+@font-face {
+  font-family: 'Old Newspaper Types';
+  src: url('/fonts/OldNewspaperTypes.ttf') format('truetype');
+  font-display: swap;
+}
+
 :root {
   overscroll-behavior-y: none;
   font-family: 'Alegreya', Georgia, serif;
@@ -314,9 +321,12 @@ button:focus-visible {
 }
 .scene {
   position: relative;
+  --verse-size: min(3.1cqw, clamp(13px, 1.85cqw, 26px));
 }
 .scene-annunciation {
-  height: calc(286 * var(--story-unit));
+  /* Reserve five lines and a little space above Mary's halo. */
+  --verse-space: max(0px, calc(6.4 * var(--verse-size) - 24 * var(--story-unit)));
+  height: calc(286 * var(--story-unit) + var(--verse-space));
 }
 .scene-visitation {
   height: calc(354 * var(--story-unit));
@@ -334,6 +344,9 @@ button:focus-visible {
 @media (max-width: 767px) {
   main {
     overflow: hidden;
+  }
+  .scene-annunciation {
+    margin-top: clamp(16px, 5cqw, 28px);
   }
   .scene-nativity {
     --stand-bottom-crop: 8px;
@@ -429,6 +442,81 @@ button:focus-visible {
   mix-blend-mode: color-dodge;
   animation: candle 1.83s ease-in-out infinite alternate;
 }
+.scene-title,
+.gildable {
+  --title-light: circle var(--gold-radius, 245px) at var(--lx, -300px) var(--ly, -300px);
+  --gold-glint: radial-gradient(
+    var(--title-light),
+    #fffef0 0%,
+    #fff3ad 8%,
+    #ffda59ed 22%,
+    #f5ad2199 45%,
+    #e3991000 82%
+  );
+}
+.scene-title {
+  aspect-ratio: 3 / 1;
+}
+.annunciation-title {
+  left: calc(146 * var(--story-unit));
+  top: calc(7 * var(--story-unit));
+  width: calc(113 * var(--story-unit));
+}
+.annunciation-verse {
+  top: calc(45 * var(--story-unit));
+  left: calc(156 * var(--story-unit));
+}
+.visitation-verse {
+  top: calc(319 * var(--story-unit));
+  left: calc(38 * var(--story-unit));
+  translate: 0 -50%;
+}
+.nativity-verse {
+  top: calc(364 * var(--story-unit));
+  left: calc(29 * var(--story-unit));
+  translate: 0 -50%;
+}
+.scene blockquote.gildable {
+  position: absolute;
+  width: calc(93 * var(--story-unit));
+  margin: 0;
+  font: 400 var(--verse-size) / 1.16 'Old Newspaper Types', Georgia, serif;
+  text-align: center;
+  color: transparent;
+  background: var(--gold-glint), #c88b13;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.scene blockquote.gildable cite {
+  display: block;
+  margin-top: 0.35em;
+  font-size: 0.9em;
+  font-style: normal;
+}
+.visitation-title {
+  left: calc(75 * var(--story-unit));
+  top: calc(31 * var(--story-unit));
+  width: calc(182 * var(--story-unit));
+}
+.nativity-title {
+  left: calc(27 * var(--story-unit));
+  top: calc(192 * var(--story-unit));
+  width: calc(204 * var(--story-unit));
+}
+.scene-title img,
+.gildable {
+  mask-image: radial-gradient(var(--title-light), black 32%, transparent 100%);
+}
+@media (pointer: fine) {
+  .scene-title img,
+  .gildable {
+    mask-image: radial-gradient(var(--title-light), black 32%, rgb(0 0 0 / 20%) 100%);
+  }
+}
+.scene-title::after {
+  mix-blend-mode: normal;
+  background: var(--gold-glint);
+}
 .gabriel {
   left: 0;
   top: calc(5 * var(--story-unit));
@@ -437,13 +525,13 @@ button:focus-visible {
 }
 .mary {
   left: calc(77 * var(--story-unit));
-  top: calc(71 * var(--story-unit));
+  top: calc(71 * var(--story-unit) + var(--verse-space));
   width: calc(196 * var(--story-unit));
   aspect-ratio: 800 / 999;
 }
 .tree {
   left: calc(33 * var(--story-unit));
-  top: calc(175 * var(--story-unit));
+  top: calc(175 * var(--story-unit) + var(--verse-space));
   width: calc(105 * var(--story-unit));
   aspect-ratio: 470 / 703;
 }
@@ -526,9 +614,9 @@ button:focus-visible {
   aspect-ratio: 2048 / 1380;
 }
 .bethlehem-star {
-  left: calc(-16 * var(--story-unit));
+  left: calc(20 * var(--story-unit));
   top: calc(-24 * var(--story-unit));
-  width: calc(280 * var(--story-unit));
+  width: calc(208 * var(--story-unit));
   aspect-ratio: 530 / 539;
 }
 
@@ -598,7 +686,7 @@ button:focus-visible {
 .candles[data-ready='true'] img {
   visibility: hidden;
 }
-.gilded-icon,
+.gilded-icon:not(.scene-title),
 .censer,
 .candles {
   --shadow-x: calc(var(--sx, 2px) * var(--shadow-flip-x, 1));
@@ -649,7 +737,8 @@ button:focus-visible {
     );
     mask-image: var(--candle-stand-reveal, none);
   }
-  .gilded-icon {
+  .gilded-icon,
+  .gildable {
     --gold-radius: clamp(90px, 29vw, 130px);
     --lx: -200px;
     --ly: -200px;
@@ -667,7 +756,8 @@ button:focus-visible {
     .cursor-light--dimmed {
       background: rgb(22 10 2 / 18%);
     }
-    .gilded-icon {
+    .gilded-icon,
+    .gildable {
       --lx: 50%;
       --ly: 50%;
     }
