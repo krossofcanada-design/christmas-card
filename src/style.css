@@ -1,7 +1,9 @@
 /* Old Newspaper Types by Manfred Klein */
 @font-face {
   font-family: 'Old Newspaper Types';
-  src: url('/fonts/OldNewspaperTypes.ttf') format('truetype');
+  src:
+    url('./fonts/OldNewspaperTypes.woff2?inline') format('woff2'),
+    url('/fonts/OldNewspaperTypes.ttf') format('truetype');
   font-display: swap;
 }
 
@@ -480,10 +482,10 @@ button:focus-visible {
   position: absolute;
   width: calc(93 * var(--story-unit));
   margin: 0;
-  font: 400 var(--verse-size) / 1.16 'Old Newspaper Types', Georgia, serif;
+  font: 400 var(--verse-size) / 1.16 'Old Newspaper Types', 'Courier New', Courier, monospace;
   text-align: center;
   color: transparent;
-  background: var(--gold-glint), #c88b13;
+  background: radial-gradient(var(--title-light), #805211, #603b09 55%, #865918);
   -webkit-background-clip: text;
   background-clip: text;
 }
