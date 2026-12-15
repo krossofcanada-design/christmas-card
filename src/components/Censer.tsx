@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { trackLightPointer } from '../animation/lightPointer'
 
 const suspensionHeight = 4.7
 const smokeOutlet = 1.52
@@ -109,9 +110,7 @@ export default function Censer() {
     })
 
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-    const pointer = new THREE.Vector2()
     const flameTarget = new THREE.Vector3()
-    let hasPointer = false
     let visible = false
     let available = true
     let disposed = false
@@ -133,8 +132,7 @@ export default function Censer() {
       emberLight.intensity = 0.16 + 0.11 * emberPulse
 
       const rect = canvas.getBoundingClientRect()
-      const x = hasPointer ? pointer.x : innerWidth * .69
-      const y = hasPointer ? pointer.y : innerHeight * .48
+      const { x, y } = pointer
       flameTarget.set(
         THREE.MathUtils.lerp(camera.left, camera.right, (x - rect.left) / rect.width),
         2.4 + THREE.MathUtils.lerp(camera.top, camera.bottom, (y - rect.top) / rect.height),
@@ -197,22 +195,6 @@ export default function Censer() {
       wake()
     }
 
-    function track(clientX: number, clientY: number) {
-      pointer.set(clientX, clientY)
-      hasPointer = true
-      wake()
-    }
-
-    const touchLight = matchMedia('(pointer: coarse)')
-    function trackPointer(event: PointerEvent) {
-      if (!touchLight.matches && event.pointerType !== 'touch') track(event.clientX, event.clientY)
-    }
-
-    function trackLight(event: Event) {
-      const { x, y } = (event as CustomEvent<{ x: number; y: number }>).detail
-      track(x, y)
-    }
-
     function contextLost(event: Event) {
       event.preventDefault()
       available = false
@@ -236,9 +218,7 @@ export default function Censer() {
     resize()
     sizeObserver.observe(element)
     visibilityObserver.observe(element)
-    window.addEventListener('pointermove', trackPointer, { passive: true })
-    window.addEventListener('pointerdown', trackPointer, { passive: true })
-    window.addEventListener('candlelightmove', trackLight, { passive: true })
+    const pointer = trackLightPointer(wake)
     document.addEventListener('visibilitychange', synchronize)
     canvas.addEventListener('webglcontextlost', contextLost)
     canvas.addEventListener('webglcontextrestored', contextRestored)
@@ -261,9 +241,7 @@ export default function Censer() {
       sizeObserver.disconnect()
       visibilityObserver.disconnect()
       document.removeEventListener('visibilitychange', synchronize)
-      window.removeEventListener('pointermove', trackPointer)
-      window.removeEventListener('pointerdown', trackPointer)
-      window.removeEventListener('candlelightmove', trackLight)
+      pointer.destroy()
       canvas.removeEventListener('webglcontextlost', contextLost)
       canvas.removeEventListener('webglcontextrestored', contextRestored)
       if (model) disposeModel(model)

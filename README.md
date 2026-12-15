@@ -23,9 +23,9 @@ The scene links are `#annunciation`, `#visitation` and `#nativity`.
 
 ## Artwork and animation
 
-- [Scene definitions](src/content/scenes.ts) set the order and image descriptions. [Opening](src/components/Opening.tsx) and [Scene](src/components/Scene.tsx) assemble the artwork from `public/art/`.
-- [Story light](src/animation/storyLight.ts) defines the path across the artwork. [App](src/App.tsx) handles scene links, the opening scroll cue, and the return button.
-- [Styles](src/style.css) control layout, Alegreya typography, paper texture, and gilding. [Candlelight](src/components/Candlelight.tsx) tracks pointer and touch input.
+- [Scene definitions](src/content/scenes.ts) set the order, titles, image descriptions, Scripture lines and citations. Each verse entry represents one printed line. [Opening](src/components/Opening.tsx) and [Scene](src/components/Scene.tsx) assemble the artwork from `public/art/`.
+- [Scroll pacing](src/animation/pace.ts) defines the artwork speed and candlelight route. [Story light](src/animation/storyLight.ts) moves the light between those points as you scroll on touchscreens. [App](src/App.tsx) handles scene links, the opening scroll cue, and the return button.
+- [Styles](src/style.css) control layout, Alegreya typography, paper texture, and gilding. [Candlelight](src/components/Candlelight.tsx) tracks pointer and touch input. The censer and candle stand use [lightPointer.ts](src/animation/lightPointer.ts) to follow the light.
 - [Censer](src/components/Censer.tsx) controls the swing and smoke of `censer.glb`. Its fallback is `censer-still.webp`.
 - [Candle stand](src/components/CandleStand.tsx) loads `orthodox-candle-stand.glb` when the stand comes into view. [Flame animation](src/animation/flame.ts) supplies the flicker. The fallback is `candles-still.webp`.
 

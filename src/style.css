@@ -1,9 +1,35 @@
+/* Contents
+   Jump to a section by searching for its number and title.
+
+   01  Fonts, colours and page defaults
+   02  Scroll frame and artwork scale
+   03  Flame cursor
+   04  Buttons and back-to-top control
+   05  Opening artwork and Trinity
+   06  Candlelight overlay and flicker
+   07  Scroll cue
+   08  Censer and fallback image
+   09  Scene dimensions and stage layout
+   10  Mosaic and borders
+   11  Icon layers, gold masks and halos
+   12  Scene titles and Scripture
+   13  Annunciation
+   14  Visitation
+   15  Flowers and mirrored layers
+   16  Nativity
+   17  Candle stand and wick controls
+   18  Shared drop shadows
+   19  Viewport adjustments
+   20  Touchscreen lighting
+   21  Reduced motion
+*/
+
+/* === 01  Fonts, colours and page defaults === */
+
 /* Old Newspaper Types by Manfred Klein */
 @font-face {
   font-family: 'Old Newspaper Types';
-  src:
-    url('./fonts/OldNewspaperTypes.woff2?inline') format('woff2'),
-    url('/fonts/OldNewspaperTypes.ttf') format('truetype');
+  src: url('./fonts/OldNewspaperTypes.woff2?inline') format('woff2');
   font-display: swap;
 }
 
@@ -18,17 +44,22 @@
   color: var(--wine);
   background: #f4eddf;
 }
+
 *,
 *::before,
 *::after {
   box-sizing: border-box;
 }
+
 body {
   margin: 0;
   background:
     linear-gradient(#fbf8efc4, #f9f4e7a8),
     url('/art/paper-grain.webp') repeat;
 }
+
+/* === 02  Scroll frame and artwork scale === */
+
 @media (prefers-reduced-motion: no-preference) {
   .art-track {
     overflow-anchor: none;
@@ -40,6 +71,7 @@ body {
     overflow: clip;
   }
 }
+
 main {
   position: relative;
   isolation: isolate;
@@ -48,9 +80,13 @@ main {
   /* Positions come from the 258 × 1600 layout reference and scale with its width. */
   --story-unit: calc(100cqw / 258);
 }
+
+/* === 03  Flame cursor === */
+
 body:has(.flame-cursor:not([hidden])) {
   cursor: none;
 }
+
 .flame-cursor {
   position: fixed;
   z-index: 40;
@@ -62,18 +98,21 @@ body:has(.flame-cursor:not([hidden])) {
   pointer-events: none;
   opacity: 1;
 }
+
+/* === 04  Buttons and back-to-top control === */
+
 button {
   -webkit-tap-highlight-color: transparent;
-}
-button {
   font: inherit;
   color: inherit;
   cursor: pointer;
 }
+
 button:focus-visible {
   outline: 3px solid #a3631e;
   outline-offset: 4px;
 }
+
 .candle-hint,
 .back-to-top {
   padding: 0.25em 0.95em;
@@ -86,6 +125,7 @@ button:focus-visible {
   text-align: center;
   line-height: 1.3;
 }
+
 .back-to-top {
   position: fixed;
   z-index: 32;
@@ -96,6 +136,7 @@ button:focus-visible {
   gap: 0.5em;
   border: 0;
 }
+
 /* Extend the touch target without enlarging the visible label. */
 .back-to-top::after {
   content: '';
@@ -104,6 +145,7 @@ button:focus-visible {
   height: 44px;
   translate: 0 -50%;
 }
+
 .back-to-top::before {
   content: '';
   width: 0.5em;
@@ -112,22 +154,27 @@ button:focus-visible {
   border-left: 1px solid currentColor;
   transform: translateY(25%) rotate(45deg);
 }
+
 .back-to-top:hover,
 .back-to-top:focus-visible {
   background: #360d12;
 }
+
+/* === 05  Opening artwork and Trinity === */
+
 .opening {
   position: relative;
   height: calc(205 * var(--story-unit));
   z-index: 2;
 }
+
 .cover-art {
-  --trinity-drift: 0px;
   position: relative;
   isolation: isolate;
   width: 100%;
   height: 100%;
 }
+
 .trinity {
   --art-position: center 26%;
   --art-fit: cover;
@@ -136,6 +183,7 @@ button:focus-visible {
   width: 100%;
   height: 100%;
 }
+
 .opening-star {
   z-index: 2;
   top: calc(-66 * var(--story-unit));
@@ -143,6 +191,7 @@ button:focus-visible {
   width: calc(81 * var(--story-unit));
   aspect-ratio: 210 / 262;
 }
+
 .trinity::before {
   content: '';
   position: absolute;
@@ -154,13 +203,18 @@ button:focus-visible {
     inset 0 -6px clamp(10px, 1.4vw, 22px) rgb(52 29 15 / 28%);
   pointer-events: none;
 }
+
 .trinity img {
   border-radius: var(--edge-radius);
   filter: drop-shadow(0 15px 14px rgb(48 32 19 / 65%));
 }
+
 .trinity::after {
   border-radius: var(--edge-radius);
 }
+
+/* === 06  Candlelight overlay and flicker === */
+
 .cursor-light {
   position: fixed;
   inset: 0;
@@ -177,11 +231,14 @@ button:focus-visible {
   mix-blend-mode: screen;
   animation: candle 1.83s ease-in-out infinite alternate;
 }
+
+/* Dimmer and reveal mask */
 @property --candlelight-dim-opacity {
   syntax: '<number>';
   inherits: false;
   initial-value: 0.025;
 }
+
 .cursor-light--dimmed {
   --candlelight-flicker: var(--candlelight-dim-opacity, 0.025);
   --candlelight-scale: calc(1 - var(--candlelight-flicker) * 0.7);
@@ -208,6 +265,8 @@ button:focus-visible {
   mix-blend-mode: normal;
   animation: candle-reveal 2.7s ease-in-out infinite;
 }
+
+/* Light animations */
 @keyframes candle-reveal {
   0%,
   100% {
@@ -230,6 +289,7 @@ button:focus-visible {
     --candlelight-dim-opacity: 0.045;
   }
 }
+
 @keyframes candle {
   0%,
   48%,
@@ -246,6 +306,9 @@ button:focus-visible {
     opacity: 1;
   }
 }
+
+/* === 07  Scroll cue === */
+
 .scroll-cue {
   position: fixed;
   z-index: 31;
@@ -259,6 +322,7 @@ button:focus-visible {
   pointer-events: none;
   filter: drop-shadow(0 2px 3px #302013e6);
 }
+
 .scroll-cue span {
   box-sizing: border-box;
   width: 30px;
@@ -267,6 +331,7 @@ button:focus-visible {
   border-width: 0 4px 4px 0;
   rotate: 45deg;
 }
+
 @media (prefers-reduced-motion: no-preference) {
   .scroll-cue span {
     animation: scroll-pointer 1.6s ease-in-out infinite;
@@ -278,6 +343,7 @@ button:focus-visible {
     animation-delay: 320ms;
   }
 }
+
 @keyframes scroll-pointer {
   0%,
   70%,
@@ -290,49 +356,63 @@ button:focus-visible {
     translate: 0 4px;
   }
 }
+
+/* === 08  Censer and fallback image === */
+
 .censer {
   position: absolute;
   pointer-events: none;
   z-index: 3;
   top: 0;
   /* Offset the camera's 3.2% headroom and tuck the chain above the viewport. */
-  translate: 0 calc(-3.2% - 4px + var(--trinity-drift, 0px));
+  translate: 0 calc(-3.2% - 4px);
   left: 5%;
   height: 88.8%;
   aspect-ratio: 720/1280;
 }
+
 .censer canvas,
 .censer img {
   display: block;
   width: 100%;
   height: 100%;
 }
+
 .censer img {
   object-fit: contain;
 }
+
 .censer canvas {
   position: absolute;
   inset: 0;
   visibility: hidden;
 }
+
 .censer[data-ready='true'] canvas {
   visibility: visible;
 }
+
 .censer[data-ready='true'] img {
   visibility: hidden;
 }
+
+/* === 09  Scene dimensions and stage layout === */
+
 .scene {
   position: relative;
   --verse-size: min(3.1cqw, clamp(13px, 1.85cqw, 26px));
 }
+
 .scene-annunciation {
   /* Reserve five lines and a little space above Mary's halo. */
   --verse-space: max(0px, calc(6.4 * var(--verse-size) - 24 * var(--story-unit)));
   height: calc(286 * var(--story-unit) + var(--verse-space));
 }
+
 .scene-visitation {
   height: calc(354 * var(--story-unit));
 }
+
 .scene-nativity {
   --stand-bottom-crop: 40px;
   --nativity-top: calc(375 * var(--story-unit));
@@ -343,6 +423,8 @@ button:focus-visible {
   --stand-top: calc(var(--nativity-top) + var(--nativity-height) / 2);
   height: calc(var(--stand-top) + var(--stand-width) * 432 / 606 - var(--stand-bottom-crop));
 }
+
+/* Narrow-screen scene spacing */
 @media (max-width: 767px) {
   main {
     overflow: hidden;
@@ -354,15 +436,20 @@ button:focus-visible {
     --stand-bottom-crop: 8px;
   }
 }
+
 .stage {
   position: relative;
   height: 100%;
 }
+
 .icon-field {
   position: absolute;
   inset: 0;
   z-index: 1;
 }
+
+/* === 10  Mosaic and borders === */
+
 .mosaic {
   --border-width: 2.8%;
   --mosaic-size: 215%;
@@ -375,6 +462,7 @@ button:focus-visible {
     radial-gradient(ellipse at 50% 42%, #fff6d688, transparent 65%),
     url('/art/mosaic.webp') center top / var(--mosaic-size) auto repeat-y #e8dec7;
 }
+
 .mosaic-star-glow {
   position: absolute;
   inset: 0;
@@ -387,6 +475,7 @@ button:focus-visible {
   );
   animation: candle 1.83s ease-in-out infinite alternate;
 }
+
 .mosaic::before,
 .mosaic::after {
   content: '';
@@ -397,17 +486,23 @@ button:focus-visible {
   background: url('/art/border.webp') top / 100% auto repeat-y;
   pointer-events: none;
 }
+
 .mosaic::before {
   left: 0;
 }
+
 .mosaic::after {
   right: 0;
   transform: scaleX(-1);
 }
+
+/* === 11  Icon layers, gold masks and halos === */
+
 .layer {
   position: absolute;
   pointer-events: none;
 }
+
 .gilded-icon img {
   display: block;
   width: 100%;
@@ -415,6 +510,7 @@ button:focus-visible {
   object-fit: var(--art-fit, contain);
   object-position: var(--art-position, center);
 }
+
 .gilded-icon::after {
   content: '';
   position: absolute;
@@ -430,6 +526,7 @@ button:focus-visible {
   mix-blend-mode: screen;
   animation: candle 1.83s ease-in-out infinite alternate;
 }
+
 .icon-halo-glow {
   position: absolute;
   inset: 0;
@@ -444,6 +541,9 @@ button:focus-visible {
   mix-blend-mode: color-dodge;
   animation: candle 1.83s ease-in-out infinite alternate;
 }
+
+/* === 12  Scene titles and Scripture === */
+
 .scene-title,
 .gildable {
   --title-light: circle var(--gold-radius, 245px) at var(--lx, -300px) var(--ly, -300px);
@@ -456,28 +556,36 @@ button:focus-visible {
     #e3991000 82%
   );
 }
+
 .scene-title {
   aspect-ratio: 3 / 1;
 }
+
+/* Title and verse positions */
 .annunciation-title {
   left: calc(146 * var(--story-unit));
   top: calc(7 * var(--story-unit));
   width: calc(113 * var(--story-unit));
 }
+
 .annunciation-verse {
   top: calc(45 * var(--story-unit));
   left: calc(156 * var(--story-unit));
 }
+
 .visitation-verse {
   top: calc(319 * var(--story-unit));
   left: calc(38 * var(--story-unit));
   translate: 0 -50%;
 }
+
 .nativity-verse {
   top: calc(364 * var(--story-unit));
   left: calc(29 * var(--story-unit));
   translate: 0 -50%;
 }
+
+/* Verse typography and citations */
 .scene blockquote.gildable {
   position: absolute;
   width: calc(93 * var(--story-unit));
@@ -489,54 +597,69 @@ button:focus-visible {
   -webkit-background-clip: text;
   background-clip: text;
 }
+
 .scene blockquote.gildable cite {
   display: block;
   margin-top: 0.35em;
   font-size: 0.9em;
   font-style: normal;
 }
+
+/* Visitation and Nativity titles */
 .visitation-title {
   left: calc(75 * var(--story-unit));
   top: calc(31 * var(--story-unit));
   width: calc(182 * var(--story-unit));
 }
+
 .nativity-title {
   left: calc(27 * var(--story-unit));
   top: calc(192 * var(--story-unit));
   width: calc(204 * var(--story-unit));
 }
+
 .scene-title img,
 .gildable {
   mask-image: radial-gradient(var(--title-light), black 32%, transparent 100%);
 }
+
 @media (pointer: fine) {
   .scene-title img,
   .gildable {
     mask-image: radial-gradient(var(--title-light), black 32%, rgb(0 0 0 / 20%) 100%);
   }
 }
+
 .scene-title::after {
   mix-blend-mode: normal;
   background: var(--gold-glint);
 }
+
+/* === 13  Annunciation === */
+
 .gabriel {
   left: 0;
   top: calc(5 * var(--story-unit));
   width: calc(151 * var(--story-unit));
   aspect-ratio: 787 / 1100;
 }
+
 .mary {
   left: calc(77 * var(--story-unit));
   top: calc(71 * var(--story-unit) + var(--verse-space));
   width: calc(196 * var(--story-unit));
   aspect-ratio: 800 / 999;
 }
+
 .tree {
   left: calc(33 * var(--story-unit));
   top: calc(175 * var(--story-unit) + var(--verse-space));
   width: calc(105 * var(--story-unit));
   aspect-ratio: 470 / 703;
 }
+
+/* === 14  Visitation === */
+
 .visitation-mary {
   left: calc(-5 * var(--story-unit));
   top: calc(-5 * var(--story-unit));
@@ -544,51 +667,67 @@ button:focus-visible {
   aspect-ratio: 653 / 1000;
   z-index: 1;
 }
+
 .elizabeth {
   left: calc(89 * var(--story-unit));
   top: calc(91 * var(--story-unit));
   width: calc(168 * var(--story-unit));
   aspect-ratio: 646 / 1000;
 }
+
+/* === 15  Flowers and mirrored layers === */
+
 .flowers {
   width: calc(44 * var(--story-unit));
   aspect-ratio: 160 / 546;
 }
+
 .visitation-flowers-left {
   left: calc(-13 * var(--story-unit));
   top: calc(238 * var(--story-unit));
 }
+
 .visitation-flowers-right {
   top: 0;
   right: calc(-12 * var(--story-unit));
 }
+
 .nativity-flowers-left {
   left: calc(-13 * var(--story-unit));
   top: calc(267 * var(--story-unit));
 }
+
 .nativity-flowers-right {
   left: calc(225 * var(--story-unit));
   top: calc(313 * var(--story-unit));
 }
+
 .visitation-flowers-right,
 .mountains-right {
   transform: scaleX(-1);
   --shadow-flip-x: -1;
   --gold-x: calc(100% - var(--lx, 50%));
 }
+
+/* === 16  Nativity === */
+
 .mountains {
   aspect-ratio: 650 / 858;
 }
+
 .mountains-left {
   left: calc(-110 * var(--story-unit));
   top: calc(4 * var(--story-unit));
   width: calc(199 * var(--story-unit));
 }
+
 .mountains-right {
   left: calc(136 * var(--story-unit));
   top: calc(-32 * var(--story-unit));
   width: calc(193 * var(--story-unit));
 }
+
+/* Nativity icon and reflected light */
 .nativity {
   z-index: 1;
   left: calc(2 * var(--story-unit));
@@ -598,6 +737,7 @@ button:focus-visible {
   --art-position: center top;
   --stand-glow-opacity: 1;
 }
+
 .nativity-candle-light {
   position: absolute;
   inset: 0;
@@ -608,6 +748,7 @@ button:focus-visible {
   opacity: calc(var(--stand-glow-opacity) * var(--candle-reflection-pulse, 0.51));
   mix-blend-mode: screen;
 }
+
 .nativity-angel {
   z-index: 1;
   left: calc(45 * var(--story-unit));
@@ -615,12 +756,15 @@ button:focus-visible {
   width: calc(205 * var(--story-unit));
   aspect-ratio: 2048 / 1380;
 }
+
 .bethlehem-star {
   left: calc(20 * var(--story-unit));
   top: calc(-24 * var(--story-unit));
   width: calc(208 * var(--story-unit));
   aspect-ratio: 530 / 539;
 }
+
+/* === 17  Candle stand and wick controls === */
 
 .candles,
 .candle-halos {
@@ -634,6 +778,7 @@ button:focus-visible {
   aspect-ratio: 606 / 432;
   overflow: hidden;
 }
+
 /* Crop the transparent margins of the fallback still. */
 .candles img {
   position: absolute;
@@ -642,6 +787,7 @@ button:focus-visible {
   height: auto;
   aspect-ratio: 3 / 2;
 }
+
 .candles canvas {
   position: absolute;
   inset: 0;
@@ -649,6 +795,8 @@ button:focus-visible {
   height: 100%;
   visibility: hidden;
 }
+
+/* Lighting hint and wick targets */
 .candle-hint {
   position: absolute;
   top: 8%;
@@ -659,9 +807,11 @@ button:focus-visible {
   opacity: 0;
   transition: opacity 0.65s ease;
 }
+
 .candle-hint[data-visible='true'] {
   opacity: 1;
 }
+
 .candle-wick {
   position: absolute;
   translate: -50% -50%;
@@ -674,27 +824,36 @@ button:focus-visible {
   pointer-events: auto;
   touch-action: manipulation;
 }
+
 .candle-wick:focus-visible,
 .candle-wick:hover {
   background: radial-gradient(#ffe4a894, transparent 70%);
 }
+
+/* Loaded model and halos */
 .candles[data-ready='true'] canvas {
   visibility: visible;
 }
+
 .candle-halos {
   z-index: 4;
   mix-blend-mode: screen;
 }
+
 .candles[data-ready='true'] img {
   visibility: hidden;
 }
+
+/* === 18  Shared drop shadows === */
+
 .gilded-icon:not(.scene-title),
 .censer,
 .candles {
   --shadow-x: calc(var(--sx, 2px) * var(--shadow-flip-x, 1));
-  --shadow-y: calc(var(--sy, 5px) * var(--shadow-flip-y, 1));
+  --shadow-y: var(--sy, 5px);
   filter: drop-shadow(var(--shadow-x) var(--shadow-y) 7px #30201385);
 }
+
 .censer,
 .candles {
   filter: drop-shadow(
@@ -703,6 +862,9 @@ button:focus-visible {
     18px #302013a6
   );
 }
+
+/* === 19  Viewport adjustments === */
+
 @media (min-width: 768px) {
   .bethlehem-star {
     left: calc(54 * var(--story-unit));
@@ -710,6 +872,7 @@ button:focus-visible {
     width: calc(140 * var(--story-unit));
   }
 }
+
 @media (min-width: 900px) and (orientation: landscape) {
   .cursor-light {
     --candlelight-radius-x: 460px;
@@ -718,12 +881,15 @@ button:focus-visible {
     --candlelight-reveal-y: 510px;
   }
 }
+
 @media (max-width: 700px) {
   .censer {
     left: 1%;
     height: 93.6%;
   }
 }
+
+/* === 20  Touchscreen lighting === */
 
 /* Disable automatic flicker on touchscreens. Only the individual flames flicker. */
 @media (pointer: coarse) {
@@ -765,6 +931,8 @@ button:focus-visible {
     }
   }
 }
+
+/* === 21  Reduced motion === */
 
 @media (prefers-reduced-motion: reduce) {
   *,

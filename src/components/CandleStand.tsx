@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { trackLightPointer } from '../animation/lightPointer'
 import { createFlamePainter, flameFlicker, flameFrame } from '../animation/flame'
 
 // Set to false to restore the original, fully lit stand.
@@ -148,7 +149,6 @@ export default function CandleStand() {
     function magnified() {
       return (viewport?.scale ?? 1) > 1.01
     }
-    const pointer = new THREE.Vector2()
     const camera = new THREE.OrthographicCamera(-1.115, 1.115, 1, -1, 0.1, 30)
     camera.position.set(0, 1.12, 6)
     camera.lookAt(0, 0.24, 0)
@@ -185,7 +185,6 @@ export default function CandleStand() {
     let visible = false
     let contextAvailable = true
     let painted = false
-    let hasPointer = false
     let frame = 0
     let previous = 0
     let lightTime = 0
@@ -316,8 +315,7 @@ export default function CandleStand() {
         }
       }
 
-      const x = hasPointer ? pointer.x : innerWidth * 0.69
-      const y = hasPointer ? pointer.y : innerHeight * 0.48
+      const { x, y } = pointer
       projectedPointer.set(((x - rect.left) / rect.width) * 2 - 1, 1 - ((y - rect.top) / rect.height) * 2)
       ray.setFromCamera(projectedPointer, camera)
       if (ray.ray.intersectPlane(lightPlane, lightTarget)) {
@@ -462,21 +460,6 @@ export default function CandleStand() {
       })
     }
 
-    function track(clientX: number, clientY: number) {
-      pointer.set(clientX, clientY)
-      hasPointer = true
-      wake()
-    }
-
-    function trackPointer(event: PointerEvent) {
-      if (!touchLight.matches && event.pointerType !== 'touch') track(event.clientX, event.clientY)
-    }
-
-    function trackLight(event: Event) {
-      const { x, y } = (event as CustomEvent<{ x: number; y: number }>).detail
-      track(x, y)
-    }
-
     function contextLost(event: Event) {
       event.preventDefault()
       contextAvailable = false
@@ -516,9 +499,7 @@ export default function CandleStand() {
     viewport?.addEventListener('resize', zoomChanged)
     sizeObserver.observe(element)
     visibilityObserver.observe(field ?? element)
-    window.addEventListener('pointermove', trackPointer, { passive: true })
-    window.addEventListener('pointerdown', trackPointer, { passive: true })
-    window.addEventListener('candlelightmove', trackLight, { passive: true })
+    const pointer = trackLightPointer(wake, touchLight)
     window.addEventListener('scroll', refreshVisibility, { passive: true })
     document.addEventListener('visibilitychange', synchronize)
     motion.addEventListener('change', synchronize)
@@ -530,9 +511,7 @@ export default function CandleStand() {
       viewport?.removeEventListener('resize', zoomChanged)
       sizeObserver.disconnect()
       visibilityObserver.disconnect()
-      window.removeEventListener('pointermove', trackPointer)
-      window.removeEventListener('pointerdown', trackPointer)
-      window.removeEventListener('candlelightmove', trackLight)
+      pointer.destroy()
       window.removeEventListener('scroll', refreshVisibility)
       document.removeEventListener('visibilitychange', synchronize)
       motion.removeEventListener('change', synchronize)
