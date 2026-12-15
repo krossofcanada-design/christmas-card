@@ -33,6 +33,27 @@ The seven shortest candles start lit. Click or tap an unlit wick, or focus it wi
 
 Both 3D components keep their still images visible if WebGL or model loading fails.
 
+## Automated checks
+
+Install Google Chrome and run `npm ci` once after checkout. Use Node 22.12+ on the 22.x line or Node 24 LTS. Playwright starts its own local Vite server on port 4179 and uses Chrome with a separate browser profile.
+
+| Command | What it runs |
+| --- | --- |
+| `npm run check` | Type-check the tests, run all tests and build the card |
+| `npm test` | All automated tests |
+| `npm run test:unit` | Vitest checks for scrolling, flicker and light input |
+| `npm run test:browser` | Playwright interactions and screenshot comparisons |
+| `npm run test:ui` | Interactive Playwright test runner |
+| `npm run test:visual` | Screenshot comparisons only |
+
+The interaction tests exercise the live WebGL models. Visual checks use reduced motion and the card's fallback artwork to keep smoke and flames steady. They compare desktop (1024 × 800) and touch (390 × 844) views. Phone tests emulate touch in Chrome.
+
+### Review a visual change
+
+1. Run `npm run test:visual`. Inspect the expected, actual and difference images in `test-results/` before running another test.
+2. If the new appearance is intentional, run `npm run test:update`. This replaces changed references and creates missing ones for the current platform. Review the PNG changes in `tests/browser/references/` before committing them. The initial references were captured on macOS (`darwin`). Other platforms need their own reviewed references. Chrome and system font changes can affect rendering.
+3. Run `npm run check` again. Keep approved reference images in Git. Only publish `dist/`.
+
 ## Build and publish
 
 ```sh
