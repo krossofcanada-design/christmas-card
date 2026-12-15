@@ -1,3 +1,4 @@
+import { reducedMotion } from '../display'
 import { createFlamePainter, flameFrame } from './flame'
 
 const { baseX, baseY } = flameFrame
@@ -14,7 +15,6 @@ function smoothstep(edge0: number, edge1: number, value: number) {
 export function createCursorFlame(canvas: HTMLCanvasElement) {
   const drawFlame = createFlamePainter(canvas)
   if (!drawFlame) return
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   let frame = 0
   let previousFrame = 0
   let lastMove = 0

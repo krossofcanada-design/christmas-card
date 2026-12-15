@@ -1,9 +1,9 @@
+import { reducedMotion as reduced } from '../display'
 import { useEffect, useRef } from 'react'
 import { createCursorFlame } from '../animation/cursorFlame'
 import { guideLight } from '../animation/storyLight'
 
 function setupTouchLight(light: HTMLElement) {
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const icons = Array.from(document.querySelectorAll<HTMLElement>('.gilded-icon, .censer, .candles, .gildable'))
   let initial = true
   let x = 0.5
@@ -23,11 +23,10 @@ function setupTouchLight(light: HTMLElement) {
 
   function draw(now: number) {
     frame = 0
-    if (reduced.matches) return
     const bounds = icons.map(icon => icon.getBoundingClientRect())
     const delta = Math.min(40, Math.max(0, now - previous))
     previous = now
-    const ease = 1 - Math.exp(-delta / 145)
+    const ease = reduced.matches ? 1 : 1 - Math.exp(-delta / 145)
     x += (targetX - x) * ease
     y += (targetY - y) * ease
 
@@ -77,9 +76,9 @@ function setupTouchLight(light: HTMLElement) {
 
   function start(event: PointerEvent) {
     cancel()
-    if (!event.isPrimary || reduced.matches) return
+    if (!event.isPrimary) return
     // Lighting a wick should not move the entire pool of light.
-    if (event.target instanceof Element && event.target.closest('.candle-wick')) return
+    if (event.target instanceof Element && event.target.closest('.candle-wick, .display')) return
     active = event.pointerId
     // Native scrolling cancels the pointer. Wait briefly before moving the light.
     hold = window.setTimeout(() => {
@@ -109,7 +108,7 @@ function setupTouchLight(light: HTMLElement) {
       surface.style.removeProperty('--sx')
       surface.style.removeProperty('--sy')
     }
-    if (!reduced.matches) update()
+    update()
   }
 
   const listeners = new AbortController()
@@ -136,6 +135,7 @@ function setupTouchLight(light: HTMLElement) {
     }
   }, { passive: false, signal: listeners.signal })
   window.addEventListener('resize', update, options)
+  window.addEventListener('scroll', () => { if (reduced.matches) update() }, options)
   reduced.addEventListener('change', reset, options)
   update()
   return () => {
@@ -147,13 +147,13 @@ function setupTouchLight(light: HTMLElement) {
 }
 
 // Position the light and cast each foreground shadow away from it.
-export default function Candlelight() {
+export default function Candlelight({ enabled }: { enabled: boolean }) {
   const dimmer = useRef<HTMLDivElement>(null)
   const flameCursor = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
     const canvas = flameCursor.current
-    if (!canvas) return
+    if (!canvas || !enabled) return
     if (matchMedia('(pointer: coarse)').matches && dimmer.current) {
       return setupTouchLight(dimmer.current)
     }
@@ -244,7 +244,7 @@ export default function Candlelight() {
       window.removeEventListener('scroll', update)
       window.removeEventListener('resize', update)
     }
-  }, [])
+  }, [enabled])
   return (
     <>
       <div

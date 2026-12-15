@@ -4,7 +4,7 @@
    01  Fonts, colours and page defaults
    02  Scroll frame and artwork scale
    03  Flame cursor
-   04  Buttons and back-to-top control
+   04  Buttons, display options and back to top
    05  Opening artwork and Trinity
    06  Candlelight overlay and flicker
    07  Scroll cue
@@ -21,7 +21,7 @@
    18  Shared drop shadows
    19  Viewport adjustments
    20  Touchscreen lighting
-   21  Reduced motion
+   21  Reduced motion and even lighting
 */
 
 /* === 01  Fonts, colours and page defaults === */
@@ -60,16 +60,14 @@ body {
 
 /* === 02  Scroll frame and artwork scale === */
 
-@media (prefers-reduced-motion: no-preference) {
-  .art-track {
-    overflow-anchor: none;
-  }
-  .art-frame {
-    position: sticky;
-    top: 0;
-    height: 100dvh;
-    overflow: clip;
-  }
+.art-track {
+  overflow-anchor: none;
+}
+.art-frame.paced {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: clip;
 }
 
 main {
@@ -99,7 +97,7 @@ body:has(.flame-cursor:not([hidden])) {
   opacity: 1;
 }
 
-/* === 04  Buttons and back-to-top control === */
+/* === 04  Buttons, display options and back to top === */
 
 button {
   -webkit-tap-highlight-color: transparent;
@@ -114,6 +112,7 @@ button:focus-visible {
 }
 
 .candle-hint,
+.display-trigger,
 .back-to-top {
   padding: 0.25em 0.95em;
   border-radius: 2em;
@@ -138,6 +137,7 @@ button:focus-visible {
 }
 
 /* Extend the touch target without enlarging the visible label. */
+.display-trigger::after,
 .back-to-top::after {
   content: '';
   position: absolute;
@@ -158,6 +158,89 @@ button:focus-visible {
 .back-to-top:hover,
 .back-to-top:focus-visible {
   background: #360d12;
+}
+
+/* Display panel */
+.display {
+  position: fixed;
+  z-index: 33;
+  left: max(1rem, env(safe-area-inset-left));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.display-trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  border: 1px solid #d4ad69;
+  background: #58131bed;
+  box-shadow: 0 2px 5px #36150d40;
+}
+
+.display-trigger::before {
+  content: '';
+  order: 1;
+  width: 0.45em;
+  height: 0.45em;
+  border: solid currentColor;
+  border-width: 1px 0 0 1px;
+  rotate: 45deg;
+}
+
+.display-trigger[aria-expanded='true']::before {
+  rotate: 225deg;
+}
+
+#display-options {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  width: min(17rem, calc(100vw - 2rem));
+  box-sizing: border-box;
+  padding: 0.4rem 1rem 0.8rem;
+  background: linear-gradient(#fffaeede, #ffedcede), url('/art/paper-grain.webp') #fff5df;
+  border: 2px solid #be9351;
+  border-radius: 1rem;
+  box-shadow: 0 4px 18px #41190950, inset 0 0 0 2px #fff9ed;
+  color: var(--wine);
+}
+
+#display-options button {
+  display: flex;
+  width: 100%;
+  min-height: 46px;
+  padding: 0;
+  align-items: center;
+  gap: 0.65em;
+  font-size: 1.15rem;
+  border: 0;
+  background: transparent;
+}
+
+#display-options button + button {
+  border-top: 1px solid #cda76b;
+}
+
+#display-options span {
+  margin-left: auto;
+  font-size: 1rem;
+}
+
+#display-options button::after {
+  content: '';
+  width: 42px;
+  height: 24px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 12px, white 9px, transparent 10px) #887a69;
+}
+
+#display-options [aria-checked='true']::after {
+  background: radial-gradient(circle at 30px, white 9px, transparent 10px) #751926;
+}
+
+#display-options p {
+  margin: 0.25rem 0 0;
+  text-align: center;
+  font-size: 0.96rem;
 }
 
 /* === 05  Opening artwork and Trinity === */
@@ -332,7 +415,7 @@ button:focus-visible {
   rotate: 45deg;
 }
 
-@media (prefers-reduced-motion: no-preference) {
+.moving {
   .scroll-cue span {
     animation: scroll-pointer 1.6s ease-in-out infinite;
   }
@@ -920,25 +1003,41 @@ button:focus-visible {
   .mosaic-star-glow {
     opacity: 0.25;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .cursor-light--dimmed {
-      background: rgb(22 10 2 / 18%);
-    }
-    .gilded-icon,
-    .gildable {
-      --lx: 50%;
-      --ly: 50%;
-    }
-  }
 }
 
-/* === 21  Reduced motion === */
+/* === 21  Reduced motion and even lighting === */
 
-@media (prefers-reduced-motion: reduce) {
+.still {
   *,
   *::before,
   *::after {
     animation: none !important;
     transition: none !important;
   }
+}
+
+.daylight .cursor-light,
+.daylight .mosaic-star-glow,
+.daylight .icon-halo-glow,
+.daylight .gilded-icon::after {
+  display: none;
+}
+
+.daylight .scene-title img,
+.daylight .gildable {
+  mask-image: none;
+}
+
+.daylight .scene-title img {
+  filter: brightness(0.65);
+}
+
+.daylight .scene blockquote.gildable {
+  background: none;
+  color: #50270e;
+}
+
+.daylight :is(.gilded-icon, .censer, .candles) {
+  --sx: 2px !important;
+  --sy: 5px !important;
 }

@@ -15,9 +15,16 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. Scroll with a mouse, touchscreen, or keyboard. Move the pointer or drag a finger to guide the candlelight. Once you scroll down, **Back to top** returns to the opening icon from anywhere in the card.
+Open the local URL printed by Vite. Scroll with a mouse, touchscreen, or keyboard. Once you scroll down, **Back to top** returns to the opening icon from anywhere in the card.
 
-With a mouse or trackpad, the light stays at the cursor as you scroll. On touchscreens, the light starts on the censer and follows the icons as you scroll in either direction. Tap or hold and drag to explore. Scrolling resumes the guided path. Reduced motion disables automatic travel.
+### Display options
+
+Open **Display** in the lower left. Click outside or press Escape to close it. The card remembers both settings locally when browser storage is available.
+
+- **Reduced Motion** starts off, even if the device requests reduced motion. Switch it on to stop the censer, smoke, flicker and automatic light travel and use native scrolling.
+- **Candlelight** starts on. Switch it off for even lighting with all titles and verses always visible. You can light individual candles in either mode.
+
+With Candlelight on and a mouse or trackpad, the light stays at the cursor as you scroll. On touchscreens with Reduced Motion off, the light starts on the censer and follows the icons as you scroll in either direction. Tap or hold and drag to explore. Scrolling resumes the guided path. Reduced motion disables automatic travel.
 
 The scene links are `#annunciation`, `#visitation` and `#nativity`.
 

@@ -1,3 +1,4 @@
+import { reducedMotion as motion } from '../display'
 import { measurePath } from './pace'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -5,7 +6,6 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 gsap.registerPlugin(ScrollTrigger)
 
 export function guideLight(move: (x: number, y: number) => void) {
-  const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const art = document.querySelector('main')!
   let path: ReturnType<typeof measurePath>
   function render(trigger: ScrollTrigger) {

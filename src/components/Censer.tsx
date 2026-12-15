@@ -1,3 +1,4 @@
+import { reducedMotion, candlelight } from '../display'
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -109,7 +110,6 @@ export default function Censer() {
       return sprite
     })
 
-    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
     const flameTarget = new THREE.Vector3()
     let visible = false
     let available = true
@@ -218,7 +218,7 @@ export default function Censer() {
     resize()
     sizeObserver.observe(element)
     visibilityObserver.observe(element)
-    const pointer = trackLightPointer(wake)
+    const pointer = trackLightPointer(wake, undefined, candlelight)
     document.addEventListener('visibilitychange', synchronize)
     canvas.addEventListener('webglcontextlost', contextLost)
     canvas.addEventListener('webglcontextrestored', contextRestored)

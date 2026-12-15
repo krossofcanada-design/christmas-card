@@ -1,3 +1,4 @@
+import { reducedMotion as reduced } from '../display'
 // Native scroll distance per unit of artwork travel.
 const distance = 3
 
@@ -70,7 +71,6 @@ export function measurePath(art: HTMLElement) {
 export function paceArtwork(art: HTMLElement) {
   const frame = art.parentElement!
   const track = frame.parentElement!
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let path: ReturnType<typeof measurePath>
 
   function sync() {
@@ -106,11 +106,20 @@ export function paceArtwork(art: HTMLElement) {
     }
   }
 
+  function changeMotion() {
+    const position = reduced.matches ? path.offset(window.scrollY) : window.scrollY
+    frame.classList.toggle('paced', !reduced.matches)
+    measure()
+    window.scrollTo(0, reduced.matches ? position : path.scrollFor(position))
+    sync()
+  }
+
+  frame.classList.toggle('paced', !reduced.matches)
   const observer = new ResizeObserver(measure)
   observer.observe(frame)
   observer.observe(art)
   measure()
-  reduced.addEventListener('change', measure)
+  reduced.addEventListener('change', changeMotion)
   window.addEventListener('scroll', sync, { passive: true })
   window.addEventListener('resize', measure)
   art.addEventListener('focusin', focus)
@@ -118,7 +127,7 @@ export function paceArtwork(art: HTMLElement) {
     reveal,
     destroy() {
       observer.disconnect()
-      reduced.removeEventListener('change', measure)
+      reduced.removeEventListener('change', changeMotion)
       window.removeEventListener('scroll', sync)
       window.removeEventListener('resize', measure)
       art.removeEventListener('focusin', focus)

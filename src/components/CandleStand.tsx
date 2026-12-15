@@ -1,3 +1,4 @@
+import { reducedMotion as motion, candlelight } from '../display'
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -143,7 +144,6 @@ export default function CandleStand() {
     const haloStamp = haloContext && makeLightStamp(false)
     const reflectionStamp = reflectionContext && makeLightStamp(true)
     const projectedFlame = new THREE.Vector3()
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     const touchLight = matchMedia('(pointer: coarse)')
     const viewport = window.visualViewport
     function magnified() {
@@ -499,7 +499,7 @@ export default function CandleStand() {
     viewport?.addEventListener('resize', zoomChanged)
     sizeObserver.observe(element)
     visibilityObserver.observe(field ?? element)
-    const pointer = trackLightPointer(wake, touchLight)
+    const pointer = trackLightPointer(wake, touchLight, candlelight)
     window.addEventListener('scroll', refreshVisibility, { passive: true })
     document.addEventListener('visibilitychange', synchronize)
     motion.addEventListener('change', synchronize)

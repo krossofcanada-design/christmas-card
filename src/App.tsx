@@ -1,4 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import Display from './components/Display'
+import { reducedMotion, candlelight } from './display'
+import { useSyncExternalStore, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { paceArtwork } from './animation/pace'
 import Opening from './components/Opening'
 import Scene from './components/Scene'
@@ -12,12 +14,13 @@ const legacySceneIds = new Map<string, SceneInfo['id']>([
 ])
 
 function scrollToTop() {
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   document.getElementById('indledning')?.focus({ preventScroll: true })
-  window.scrollTo({ top: 0, behavior: reducedMotion ? 'instant' : 'smooth' })
+  window.scrollTo({ top: 0, behavior: reducedMotion.matches ? 'instant' : 'smooth' })
 }
 
 export default function App() {
+  const light = useSyncExternalStore(candlelight.subscribe, candlelight.snapshot)
+  const reduced = useSyncExternalStore(reducedMotion.subscribe, reducedMotion.snapshot)
   const [showScrollCue, setShowScrollCue] = useState(() => window.scrollY <= 0)
   const [showBackToTop, setShowBackToTop] = useState(false)
 
@@ -56,7 +59,8 @@ export default function App() {
   }, [])
 
   return (
-    <>
+    <div className={`card ${reduced ? 'still' : 'moving'} ${light ? 'lit' : 'daylight'}`}>
+      <Display />
       <div className="art-track">
         <div className="art-frame">
           <main ref={artwork}>
@@ -70,7 +74,7 @@ export default function App() {
           </main>
         </div>
       </div>
-      <Candlelight />
+      <Candlelight enabled={light} />
       {showBackToTop && (
         <button className="back-to-top" type="button" onClick={scrollToTop}>
           Back to top
@@ -83,6 +87,6 @@ export default function App() {
           <span />
         </div>
       )}
-    </>
+    </div>
   )
 }

@@ -15,6 +15,11 @@ for (const [name, width, height] of [
 
     test('artwork and typography', async ({ page }) => {
       await page.goto('/')
+      const display = page.getByRole('button', { name: 'Display' })
+      await display.click()
+      await page.getByRole('switch', { name: 'Reduced Motion', exact: true }).click()
+      await page.getByRole('switch', { name: 'Candlelight' }).click()
+      await display.click()
       await expect(page.locator('.censer img')).toBeVisible()
       await page.locator('main img').evaluateAll(async images => {
         await Promise.all(images.map(image => {
@@ -37,6 +42,11 @@ for (const [name, width, height] of [
       for (const [subject, selector] of Object.entries(views)) {
         await page.locator(selector).evaluate(el => el.scrollIntoView({ block: 'start' }))
         await expect(page).toHaveScreenshot(name + '-' + subject + '.png')
+        if (subject === 'annunciation') {
+          await display.click()
+          await expect(page).toHaveScreenshot(name + '-display.png')
+          await display.click()
+        }
       }
     })
   })
