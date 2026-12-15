@@ -1,0 +1,51 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Blessèd Nativity! | Sharing artwork</title>
+<style>
+  @font-face {
+    font-family: Alegreya;
+    src: url('../node_modules/@fontsource/alegreya/files/alegreya-latin-500-normal.woff2');
+    font-weight: 500;
+  }
+  body {
+    margin: 0;
+    background: radial-gradient(ellipse, #ffdb9438, #df7d272f),
+      url('../public/art/mosaic.webp') center / 1380px auto #f6e6cd;
+    overflow: hidden;
+  }
+  img, div { position: absolute; }
+  .border {
+    inset-block: 0;
+    width: 24px;
+    background: url('../public/art/border.webp') top / cover;
+  }
+  .flowers { width: 84px; top: 25px; }
+  .right { right: 14px; transform: scaleX(-1); }
+  .left { left: 14px; }
+  .star { width: 326px; left: 166px; top: 6px; filter: drop-shadow(1px 3px 3px #80471138); }
+  h1 {
+    position: absolute;
+    top: 313px;
+    width: 658px;
+    margin: 0;
+    text-align: center;
+    font: 500 119px/0.96 Alegreya;
+    color: #6c100d;
+    letter-spacing: -3px;
+  }
+  .icon { width: 590px; top: -42px; left: 560px; }
+  .glow {
+    inset: 280px 20px 0 530px;
+    background: radial-gradient(ellipse, #ffb92b88, transparent 70%);
+    mix-blend-mode: screen;
+  }
+  .candles { width: 774px; left: 493px; top: 248px; }
+</style>
+<img class="flowers left" src="../public/art/flowers.webp">
+<img class="flowers right" src="../public/art/flowers.webp">
+<div class="border left"></div><div class="border right"></div>
+<img class="star" src="../public/art/bethlehem-star.webp">
+<h1>Blessèd<br>Nativity!</h1>
+<img class="icon" src="../public/art/nativity.webp">
+<div class="glow"></div>
+<img class="candles" src="../public/art/candles-still.webp">

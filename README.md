@@ -62,3 +62,7 @@ npm run preview
 ```
 
 The build runs TypeScript checks and generates the static site in `dist/`. Open the preview URL to check the production build. Test the scene links, forward and reverse scrolling, and **Back to top**. Upload the contents of `dist/` together, preserving the `assets/` and `art/` directories. [Vite](vite.config.ts) uses relative asset paths so the card can also be hosted in a subdirectory.
+
+## Sharing preview
+
+The Open Graph and Twitter Card tags in `index.html` point to `https://hcidesignstudio.com/preview.jpg`. Update the absolute URLs if the site moves. To revise the composition, edit `scripts/preview.html`, run `node scripts/preview.mjs` with Chrome installed, then rebuild. The 1200 × 630 JPEG in `public/` ships with the card.
