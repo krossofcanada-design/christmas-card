@@ -25,10 +25,8 @@ On a laptop or desktop with Candlelight on, press **Tab** anywhere in the card t
 | --- | --- |
 | Arrow keys | Move the flame. Hold ↑ or ↓ at the screen edge to keep scrolling. |
 | Shift + ↑ or ↓ | Scroll while keeping the flame in place. |
-| Tab or Shift + Tab | Move forward or backward through the controls. The candle stand takes one Tab stop. |
-| Arrow keys with a wick selected | Choose another unlit wick. |
-| Enter or Space on a wick | Light the candle and select the nearest remaining wick. |
-| Escape | Leave wick selection to explore freely. Press again to exit flame mode and scroll with the arrow keys. |
+| Tab or Shift + Tab | Move forward or backward through the controls. Tab skips the individual candles. |
+| Escape | Exit flame mode and resume scrolling with the arrow keys. |
 
 Activating **Back to top** with Enter restores flame control at the opening when available. The next Tab moves to **Display**.
 
@@ -64,7 +62,7 @@ The card combines details from several works. The credits below follow the proje
 
 - [Scene definitions](src/content/scenes.ts) set the order, titles, image descriptions, Scripture lines and citations. Each verse entry represents one printed line. [Opening](src/components/Opening.tsx) and [Scene](src/components/Scene.tsx) assemble the artwork from `public/art/`.
 - [Scroll pacing](src/animation/pace.ts) defines the artwork speed and candlelight route. [Story light](src/animation/storyLight.ts) moves the light between those points as you scroll on touchscreens. [App](src/App.tsx) handles scene links, the opening scroll cue, and the return button.
-- [Styles](src/style.css) control layout, Alegreya typography, paper texture, and gilding. [Candlelight](src/components/Candlelight.tsx) tracks pointer and touch input. [Keyboard flame](src/animation/keyboardFlame.ts) handles keyboard navigation, wick selection and hover timing. The censer and candle stand use [lightPointer.ts](src/animation/lightPointer.ts) to follow the light.
+- [Styles](src/style.css) control layout, Alegreya typography, paper texture, and gilding. [Candlelight](src/components/Candlelight.tsx) tracks pointer and touch input. [Keyboard flame](src/animation/keyboardFlame.ts) handles keyboard navigation and hover timing. The censer and candle stand use [lightPointer.ts](src/animation/lightPointer.ts) to follow the light.
 - [Censer](src/components/Censer.tsx) controls the swing and smoke of `censer.glb`. Its fallback is `censer-still.webp`.
 - [Candle stand](src/components/CandleStand.tsx) loads `orthodox-candle-stand.glb` when the stand comes into view. [Flame animation](src/animation/flame.ts) supplies the flicker. The fallback is `candles-still.webp`.
 

@@ -29,28 +29,6 @@ export default function App() {
   const [showScrollCue, setShowScrollCue] = useState(() => window.scrollY <= 0)
   const [showBackToTop, setShowBackToTop] = useState(false)
 
-  useEffect(() => {
-    const listeners = new AbortController()
-    const options = { signal: listeners.signal, passive: true }
-    const root = document.documentElement
-    function pointerInput() {
-      root.removeAttribute('data-keyboard')
-    }
-    window.addEventListener('keydown', event => {
-      if (event.altKey || event.ctrlKey || event.metaKey) return
-      if (/^(Tab|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|PageUp|PageDown|Home|End|Enter|Escape| )$/.test(event.key)) {
-        root.setAttribute('data-keyboard', '')
-      }
-    }, options)
-    window.addEventListener('pointerdown', pointerInput, options)
-    window.addEventListener('pointermove', pointerInput, options)
-    window.addEventListener('wheel', pointerInput, options)
-    return () => {
-      listeners.abort()
-      pointerInput()
-    }
-  }, [])
-
   const artwork = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
     const pace = paceArtwork(artwork.current!)
@@ -86,7 +64,7 @@ export default function App() {
   }, [])
 
   return (
-    <div className={`card ${reduced ? 'still' : 'moving'} ${light ? 'lit' : 'daylight'}`}>
+    <div className={`${reduced ? 'still' : 'moving'}${light ? '' : ' daylight'}`}>
       {light && (
         <div tabIndex={0} role="group" className="keyboard-flame" aria-labelledby="flame-help">
           <span id="flame-help">Arrows move the flame · Shift + ↑/↓ scrolls · Esc exits</span>

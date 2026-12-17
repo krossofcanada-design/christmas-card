@@ -1,28 +1,23 @@
+type LightPoint = { x: number; y: number }
+
+export function publishLightPosition(x: number, y: number) {
+  window.dispatchEvent(new CustomEvent<LightPoint>('candlelightmove', { detail: { x, y } }))
+}
+
 // Both 3D scenes follow the same light but wake and unmount independently.
 export function trackLightPointer(
   wake: () => void,
-  coarse = matchMedia('(pointer: coarse)'),
-  light?: EventTarget & { matches: boolean },
+  light: EventTarget & { matches: boolean },
 ) {
   let x: number | undefined
   let y: number | undefined
 
-  function move(clientX: number, clientY: number) {
-    if (light && !light.matches) return
-    x = clientX
-    y = clientY
-    wake()
-  }
-
-  function onPointer(event: PointerEvent) {
-    if (!coarse.matches && event.pointerType !== 'touch') {
-      move(event.clientX, event.clientY)
-    }
-  }
-
   function onLight(event: Event) {
-    const point = (event as CustomEvent<{ x: number; y: number }>).detail
-    move(point.x, point.y)
+    if (!light.matches) return
+    const point = (event as CustomEvent<LightPoint>).detail
+    x = point.x
+    y = point.y
+    wake()
   }
 
   function reset() {
@@ -30,9 +25,7 @@ export function trackLightPointer(
     wake()
   }
 
-  light?.addEventListener('change', reset)
-  window.addEventListener('pointermove', onPointer, { passive: true })
-  window.addEventListener('pointerdown', onPointer, { passive: true })
+  light.addEventListener('change', reset)
   window.addEventListener('candlelightmove', onLight, { passive: true })
 
   return {
@@ -40,9 +33,7 @@ export function trackLightPointer(
     get x() { return x ?? innerWidth * 0.69 },
     get y() { return y ?? innerHeight * 0.48 },
     destroy() {
-      light?.removeEventListener('change', reset)
-      window.removeEventListener('pointermove', onPointer)
-      window.removeEventListener('pointerdown', onPointer)
+      light.removeEventListener('change', reset)
       window.removeEventListener('candlelightmove', onLight)
     },
   }

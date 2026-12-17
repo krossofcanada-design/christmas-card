@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { flameFlicker } from '../../src/animation/flame'
-import { trackLightPointer } from '../../src/animation/lightPointer'
+import { publishLightPosition, trackLightPointer } from '../../src/animation/lightPointer'
 import { measurePath } from '../../src/animation/pace'
 
 afterEach(() => { vi.unstubAllGlobals() })
@@ -26,25 +26,35 @@ it('maps scroll to artwork in both directions and clamps overscroll', () => {
   expect(path.offset(path.scrollFor(153))).toBe(153)
 })
 
-it('filters touch input, accepts guided light and removes listeners', () => {
+it('updates both scenes once per published position and cleans up independently', () => {
   vi.stubGlobal('window', new EventTarget())
-  const wake = vi.fn()
-  const coarse = { matches: false }
-  const point = trackLightPointer(wake, coarse as MediaQueryList)
-  function send(pointerType: string) {
-    window.dispatchEvent(Object.assign(new Event('pointermove'), { pointerType, clientX: 0, clientY: 72 }))
+  vi.stubGlobal('innerWidth', 100)
+  vi.stubGlobal('innerHeight', 100)
+  const light = Object.assign(new EventTarget(), { matches: true })
+  const wakeCenser = vi.fn()
+  const wakeStand = vi.fn()
+  const censer = trackLightPointer(wakeCenser, light)
+  const stand = trackLightPointer(wakeStand, light)
+
+  for (const type of ['pointermove', 'pointerdown']) {
+    window.dispatchEvent(Object.assign(new Event(type), { pointerType: 'mouse', clientX: 7, clientY: 8 }))
   }
-  send('touch')
-  expect(wake).not.toHaveBeenCalled()
-  send('mouse')
-  expect([point.x, point.y]).toEqual([0, 72])
-  coarse.matches = true
-  send('mouse')
-  expect(wake).toHaveBeenCalledTimes(1)
-  const light = new CustomEvent('candlelightmove', { detail: { x: 81, y: 12 } })
-  window.dispatchEvent(light)
-  expect([point.x, point.y]).toEqual([81, 12])
-  point.destroy()
-  window.dispatchEvent(light)
-  expect(wake).toHaveBeenCalledTimes(2)
+  publishLightPosition(0, 72)
+  expect([censer.x, censer.y, stand.x, stand.y]).toEqual([0, 72, 0, 72])
+  expect(wakeCenser).toHaveBeenCalledTimes(1)
+  expect(wakeStand).toHaveBeenCalledTimes(1)
+
+  censer.destroy()
+  light.matches = false
+  light.dispatchEvent(new Event('change'))
+  publishLightPosition(81, 12)
+  expect([stand.x, stand.y]).toEqual([69, 48])
+  expect(wakeStand).toHaveBeenCalledTimes(2)
+
+  light.matches = true
+  light.dispatchEvent(new Event('change'))
+  publishLightPosition(81, 12)
+  expect([stand.x, stand.y]).toEqual([81, 12])
+  expect(wakeCenser).toHaveBeenCalledTimes(1)
+  stand.destroy()
 })

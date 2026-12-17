@@ -218,7 +218,7 @@ export default function Censer() {
     resize()
     sizeObserver.observe(element)
     visibilityObserver.observe(element)
-    const pointer = trackLightPointer(wake, undefined, candlelight)
+    const pointer = trackLightPointer(wake, candlelight)
     document.addEventListener('visibilitychange', synchronize)
     canvas.addEventListener('webglcontextlost', contextLost)
     canvas.addEventListener('webglcontextrestored', contextRestored)

@@ -1,3 +1,4 @@
+import { publishLightPosition } from '../animation/lightPointer'
 import { setupKeyboardFlame } from '../animation/keyboardFlame'
 import { reducedMotion as reduced } from '../display'
 import { useEffect, useRef } from 'react'
@@ -36,7 +37,7 @@ function setupTouchLight(light: HTMLElement) {
     const py = y * innerHeight
     light.style.setProperty('--lx', px.toFixed(1) + 'px')
     light.style.setProperty('--ly', py.toFixed(1) + 'px')
-    window.dispatchEvent(new CustomEvent('candlelightmove', { detail: { x: px, y: py } }))
+    publishLightPosition(px, py)
     bounds.forEach((rect, i) => {
       const surface = icons[i]
       const style = surface.style
@@ -152,6 +153,9 @@ export default function Candlelight({ enabled }: { enabled: boolean }) {
   const dimmer = useRef<HTMLDivElement>(null)
   const flameCursor = useRef<HTMLCanvasElement>(null)
 
+  // Keep the input mode across Candlelight setting changes.
+  useEffect(() => () => document.documentElement.removeAttribute('data-keyboard'), [])
+
   useEffect(() => {
     if (enabled && matchMedia('(pointer: coarse)').matches && dimmer.current) {
       return setupTouchLight(dimmer.current)
@@ -170,7 +174,7 @@ export default function Candlelight({ enabled }: { enabled: boolean }) {
     }, hideFlame)
     const surfaces = Array.from(
       document.querySelectorAll<HTMLElement>(
-        '.cursor-light, .mosaic, .gilded-icon, .censer, .candles, .prayer, .gildable'
+        '.cursor-light, .mosaic, .gilded-icon, .censer, .candles, .gildable'
       )
     )
     let x = window.innerWidth * 0.69
@@ -182,7 +186,7 @@ export default function Candlelight({ enabled }: { enabled: boolean }) {
       frame = 0
       const lightX = hasMoved ? x : innerWidth * 0.69
       const lightY = hasMoved ? y : innerHeight * 0.48
-      window.dispatchEvent(new CustomEvent('candlelightmove', { detail: { x: lightX, y: lightY } }))
+      publishLightPosition(lightX, lightY)
       const bounds = surfaces.map((surface) => surface.getBoundingClientRect())
       for (const [index, surface] of surfaces.entries()) {
         const rect = bounds[index]

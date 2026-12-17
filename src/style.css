@@ -608,7 +608,7 @@ button:focus-visible {
   pointer-events: none;
   mask: var(--gold-mask) var(--art-position, center) / var(--art-fit, contain) no-repeat;
   background: radial-gradient(
-    circle var(--gold-radius, 195px) at var(--gold-x, var(--lx, 50%)) var(--gold-y, var(--ly, 50%)),
+    circle var(--gold-radius, 195px) at var(--gold-x, var(--lx, 50%)) var(--ly, 50%),
     #fff4c9dc,
     #ffcc675c 48%,
     transparent 100%
@@ -623,7 +623,7 @@ button:focus-visible {
   pointer-events: none;
   mask: var(--halo-mask) var(--art-position, center) / var(--art-fit, contain) no-repeat;
   background: radial-gradient(
-    circle var(--gold-radius, 195px) at var(--gold-x, var(--lx, 50%)) var(--gold-y, var(--ly, 50%)),
+    circle var(--gold-radius, 195px) at var(--gold-x, var(--lx, 50%)) var(--ly, 50%),
     rgb(255 208 124 / 78%),
     rgb(225 157 69 / 56%) 44%,
     transparent 100%
@@ -825,7 +825,6 @@ button:focus-visible {
   width: var(--nativity-width);
   aspect-ratio: 986 / 1200;
   --art-position: center top;
-  --stand-glow-opacity: 1;
 }
 
 .nativity-candle-light {
@@ -835,7 +834,7 @@ button:focus-visible {
   height: 100%;
   pointer-events: none;
   mask: url('/art/nativity.webp') var(--art-position) / contain no-repeat;
-  opacity: calc(var(--stand-glow-opacity) * var(--candle-reflection-pulse, 0.51));
+  opacity: var(--candle-reflection-pulse, 0.51);
   mix-blend-mode: screen;
 }
 
@@ -866,7 +865,6 @@ button:focus-visible {
   width: var(--stand-width);
   translate: -50% 0;
   aspect-ratio: 606 / 432;
-  overflow: hidden;
 }
 
 .candles img,
@@ -897,6 +895,16 @@ button:focus-visible {
   opacity: 1;
 }
 
+/* Wrapped instructions can extend above the stand without covering the wicks. */
+@media (max-width: 767px) {
+  [data-keyboard] .candle-hint {
+    top: auto;
+    bottom: 87%;
+    translate: -50% 0;
+    text-wrap: balance;
+  }
+}
+
 .candle-wick {
   position: absolute;
   translate: -50% -50%;
@@ -910,7 +918,6 @@ button:focus-visible {
   touch-action: manipulation;
 }
 
-.candle-wick:focus-visible,
 .candle-wick:hover {
   background: radial-gradient(#ffe4a894, transparent 70%);
 }
@@ -921,6 +928,7 @@ button:focus-visible {
 }
 
 .candle-halos {
+  overflow: hidden;
   z-index: 4;
   mix-blend-mode: screen;
 }
@@ -1075,16 +1083,6 @@ button:focus-visible {
 
 [data-keyboard] .wick-instructions {
   display: block;
-}
-
-.candles:has(.candle-wick:focus-visible) .candle-hint {
-  opacity: 1;
-}
-
-.candle-wick:focus-visible {
-  outline: 2px solid #fff6df;
-  outline-offset: 1px;
-  box-shadow: 0 0 0 5px #541f21;
 }
 
 body:has(.flame-cursor:not([hidden])) .candle-wick {

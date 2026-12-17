@@ -1,16 +1,8 @@
 import { reducedMotion } from '../display'
-import { createFlamePainter, flameFrame } from './flame'
+import { clamp, createFlamePainter, flameFrame, smoothstep } from './flame'
 
 const { baseX, baseY } = flameFrame
 const displayScale = 2
-
-const clamp = (value: number, min: number, max: number) =>
-  Math.max(min, Math.min(max, value))
-
-function smoothstep(edge0: number, edge1: number, value: number) {
-  const t = clamp((value - edge0) / (edge1 - edge0), 0, 1)
-  return t * t * (3 - 2 * t)
-}
 
 export function createCursorFlame(canvas: HTMLCanvasElement) {
   const drawFlame = createFlamePainter(canvas)

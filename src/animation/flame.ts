@@ -10,10 +10,10 @@ export function flameFlicker(time: number) {
   return Math.sin(time * 9.1) * 0.7 + Math.sin(time * 15.7 + 1.3) * 0.3
 }
 
-const clamp = (value: number, min: number, max: number) =>
+export const clamp = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(max, value))
 
-function smoothstep(edge0: number, edge1: number, value: number) {
+export function smoothstep(edge0: number, edge1: number, value: number) {
   const t = clamp((value - edge0) / (edge1 - edge0), 0, 1)
   return t * t * (3 - 2 * t)
 }
