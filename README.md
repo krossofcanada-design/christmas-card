@@ -45,6 +45,10 @@ With Candlelight on and a mouse or trackpad, the light stays at the cursor as yo
 
 The scene links are `#annunciation`, `#visitation` and `#nativity`.
 
+## Known issue
+
+On desktop, a horizontal band resembling television static may occasionally appear near the bottom of the screen. It spans the full width of the browser window and is about one-eighth of the window’s height. This is rare. The candlelight effect may be involved, but the cause is unconfirmed.
+
 ## Artwork credits
 
 The card combines details from several works. The credits below follow the project’s source notes. Unconfirmed artists are listed separately so that each credit applies only to the named detail.
@@ -103,3 +107,51 @@ The build runs TypeScript checks and generates the static site in `dist/`. Git i
 ## Sharing preview
 
 The Open Graph and Twitter Card tags in `index.html` point to `https://hcidesignstudio.com/preview.jpg`. Update the absolute URLs if the site moves. To revise the composition, edit `scripts/preview.html`, run `node scripts/preview.mjs` with Chrome installed, then rebuild. The 1200 × 630 JPEG in `public/` ships with the card.
+
+## AI collaboration log
+
+This log summarizes the ten OpenAI Codex threads available in the local project history for 10–17 December 2026. Dates use Atlantic Standard Time (AST, UTC-4). The headings include the model identifiers recorded by Codex, and each entry uses the thread’s saved title.
+
+The project author supplied artwork, models, visual references and attribution research, tested the card and made the design decisions. Codex assisted with implementation, troubleshooting, testing and documentation.
+
+### 10 December 2026 — OpenAI Codex (`gpt-6.2-sol`)
+
+**Update page text and flow** — We translated the interface and accessibility labels into English and connected the scenes with a continuous mosaic and borders. We tried different light switches, scroll cues and ways to frame the Trinity on wide screens.
+
+**Enlarge desktop candle light** — We adjusted the reach and flicker of the light and tried a flame as the desktop cursor. Codex integrated the author’s 3D censer and candle stand in Three.js, replacing video loops with models that respond to the light.
+
+### 11 December 2026 — OpenAI Codex (`gpt-6.2-sol`)
+
+**Remove orange from cursor flame** — After experimenting with colour and opacity, we moved to a flame that bends with cursor movement. The stand’s 33 flames use the same drawing code. We also refined the gilded halos, censer embers and reflected light on the Nativity.
+
+**Fix mobile Annunciation animation** — We tried different timings for Gabriel’s descent and Mary’s appearance, then chose one continuous illustrated composition. The figures stayed in place relative to one another as the page scrolled. At this stage, GSAP animated the messages.
+
+### 12 December 2026 — OpenAI Codex (`gpt-6.2-sol`)
+
+**Replace nativity angel artwork** — We replaced the trumpeting angel, adjusted the mountains and added a favicon. We experimented with GSAP SplitText and ScrollTrigger to reveal messages line by line, investigated shaking in pinned sections, added **Back to top** and removed unused artwork and videos.
+
+### 13 December 2026 — OpenAI Codex (`gpt-6.3-astra`)
+
+**Redesign back-to-top button** — We replaced the image button with a text control and tested message pacing on touchscreens. The candle stand became interactive, with the seven shortest candles already lit and the remaining 26 available to light. We also adjusted the touchscreen glow and flame flicker during zooming.
+
+### 14 December 2026 — OpenAI Codex (`gpt-6.3-astra`)
+
+**Fix missing gold effects in dist** — Codex corrected how the production build located the gold and halo masks. We shifted ScrollTrigger’s role from revealing messages to guiding the light across the icons on touchscreens. We replaced the longer messages with three scene titles, Scripture verses and citations, and embedded Old Newspaper Types as a web font.
+
+### 15 December 2026 — OpenAI Codex (`gpt-6.3-astra`)
+
+**Review code cleanup opportunities** — We removed unused code, shared light tracking between the 3D scenes and added Vitest and Playwright checks. Codex built a sharing preview from the author’s artwork. We added the **Display** panel and settled on Candlelight on and Reduced Motion off for first-time visitors.
+
+### 16 December 2026 — OpenAI Codex (`gpt-6.3-astra`)
+
+**Credit ALT text image sources** — Codex incorporated the author’s research into the accessible descriptions and artwork credits. We distinguished the Annunciation angel from the Nativity weathervane and marked uncertain attributions. Codex also added explanatory comments to the touchscreen lighting code.
+
+### 17 December 2026 — OpenAI Codex (`gpt-6.3-astra`)
+
+**Add keyboard card discovery** — We made it possible to explore the card and light candles with the keyboard. The session also covered the following changes.
+
+- **Keyboard exploration.** We added a keyboard-controlled flame, scrolling while steering it, and hints that appear during keyboard use. After testing, we removed the separate candle selection step so visitors can light a wick by resting the flame over it.
+- **Navigation and layout.** We fixed focus after **Back to top**, matched its appearance to **Display**, and corrected a clipped candle hint on narrow desktop windows.
+- **Artwork.** Codex rendered transparent fallback images from the card’s 3D censer and candle stand, refreshed the sharing preview and checked the layouts with WebGL disabled.
+- **Code review.** We removed unused code and consolidated pointer tracking and keyboard detection. We tried a shared scroll calculation that made GSAP redundant, then restored ScrollTrigger because exploring scroll-driven animation with GSAP was a central goal of the project.
+- **Verification.** Codex ran TypeScript checks, unit tests and browser tests, including desktop and emulated phone screenshot comparisons, and rebuilt the production site. We documented the [rare desktop static](#known-issue) and left its cause open for future investigation.
