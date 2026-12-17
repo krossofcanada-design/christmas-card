@@ -67,7 +67,7 @@ export default function Scene({ scene }: { scene: SceneInfo }) {
           ))}
           <cite>{scene.citation}</cite>
         </blockquote>
-        <div className="icon-field" role="img" aria-label={scene.art}>
+        <div className="icon-field" role="img" aria-label={`${scene.title}. ${scene.art}`}>
           <IconLayers id={scene.id} />
         </div>
         {scene.id === 'nativity' && <CandleStand />}

@@ -99,6 +99,8 @@ export function paceArtwork(art: HTMLElement) {
 
   function focus(event: FocusEvent) {
     if (reduced.matches || !(event.target instanceof HTMLElement)) return
+    // Back to top controls its own scroll when it focuses the opening.
+    if (event.target.id === 'indledning') return
     const rect = event.target.getBoundingClientRect()
     if (rect.top < 0 || rect.bottom > innerHeight) {
       const center = rect.top + rect.height / 2 - art.getBoundingClientRect().top

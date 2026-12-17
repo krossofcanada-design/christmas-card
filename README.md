@@ -1,6 +1,8 @@
-# Christmas by Candlelight
+# Blessèd Nativity!
 
 An interactive Orthodox Christmas card built with React, TypeScript, and Vite. GSAP ScrollTrigger guides the candlelight on touchscreens. Three.js renders the censer and candle stand, while a moving candlelight effect illuminates the icons.
+
+
 
 ## The mystery of the Nativity/Christmas
 
@@ -27,6 +29,19 @@ Open **Display** in the lower left. Click outside or press Escape to close it. T
 With Candlelight on and a mouse or trackpad, the light stays at the cursor as you scroll. On touchscreens with Reduced Motion off, the light starts on the censer and follows the icons as you scroll in either direction. Tap or hold and drag to explore. Scrolling resumes the guided path. Reduced motion disables automatic travel.
 
 The scene links are `#annunciation`, `#visitation` and `#nativity`.
+
+## Artwork credits
+
+The card combines details from several works. The credits below follow the project’s source notes. Unconfirmed artists are listed separately so that each credit applies only to the named detail.
+
+| Card image | Source and attribution |
+| --- | --- |
+| Opening | [*The Holy Trinity* (Троица)](https://commons.wikimedia.org/wiki/File:Rublev_Troitsa.jpg), Andrei Rublev (Андрей Рублёв), early 15th century. |
+| Annunciation — Archangel Gabriel (`gabriel.webp`) | *Angel*, attributed to Merab Abramishvili (1957–2006). Georgia, date unknown. Digital reproduction sourced via Pinterest. |
+| Annunciation — Mary | Detail from a contemporary Byzantine-style *Annunciation*. The card adds an ornamental halo. Iconographer unconfirmed. |
+| Visitation — Mary and Elizabeth | *Nawiedzenie* (*The Visitation*), an icon with Polish inscriptions. Iconographer unconfirmed. |
+| Nativity — Holy Family | *Natividad del Señor* (*The Nativity of the Lord*). The card changes the illustration’s black outlines to gold. Illustrator unconfirmed. |
+| Nativity — trumpeting angel (`nativity-angel.webp`) | [*Archangel Gabriel*](https://www.incollect.com/articles/american-weathervanes-the-art-of-the-winds) (figure 3), a weathervane by Gould and Hazlett, 1840, Charlestown, Massachusetts. Gold leaf on iron and copper. Collection of Kendra and Allan Daniel. [Photograph by George Kamper](https://cdn.incollect.com/sites/default/files/custom/Archangel-Gabriel.png). |
 
 ## Artwork and animation
 

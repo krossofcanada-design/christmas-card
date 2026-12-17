@@ -1,3 +1,4 @@
+import { setupKeyboardFlame } from '../animation/keyboardFlame'
 import { reducedMotion as reduced } from '../display'
 import { useEffect, useRef } from 'react'
 import { createCursorFlame } from '../animation/cursorFlame'
@@ -152,12 +153,21 @@ export default function Candlelight({ enabled }: { enabled: boolean }) {
   const flameCursor = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
-    const canvas = flameCursor.current
-    if (!canvas || !enabled) return
-    if (matchMedia('(pointer: coarse)').matches && dimmer.current) {
+    if (enabled && matchMedia('(pointer: coarse)').matches && dimmer.current) {
       return setupTouchLight(dimmer.current)
     }
+  }, [enabled])
+
+  useEffect(() => {
+    const canvas = flameCursor.current
+    if (!canvas || !enabled || matchMedia('(pointer: coarse)').matches) {
+      return setupKeyboardFlame(() => {}, () => {})
+    }
     const flame = createCursorFlame(canvas)
+    const stopKeyboard = setupKeyboardFlame((nextX, nextY) => {
+      flame?.move(nextX, nextY, nextX - x, nextY - y, 0)
+      track(nextX, nextY)
+    }, hideFlame)
     const surfaces = Array.from(
       document.querySelectorAll<HTMLElement>(
         '.cursor-light, .mosaic, .gilded-icon, .censer, .candles, .prayer, .gildable'
@@ -206,7 +216,7 @@ export default function Candlelight({ enabled }: { enabled: boolean }) {
         flame &&
         !(
           target instanceof Element &&
-          target.closest('button, a[href], input, select, textarea, [contenteditable]')
+          target.closest('button:not(.candle-wick), a[href], input, select, textarea, [contenteditable]')
         )
       if (showFlame) {
         const elapsed = canvas.hidden ? 0 : Math.max(4, event.timeStamp - lastPointerTime)
@@ -235,6 +245,7 @@ export default function Candlelight({ enabled }: { enabled: boolean }) {
     window.addEventListener('resize', update)
     return () => {
       cancelAnimationFrame(frame)
+      stopKeyboard()
       flame?.dispose()
       window.removeEventListener('pointermove', pointer)
       window.removeEventListener('pointerdown', pointer)

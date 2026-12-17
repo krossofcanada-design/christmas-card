@@ -13,8 +13,13 @@ const legacySceneIds = new Map<string, SceneInfo['id']>([
   ['foedslen', 'nativity'],
 ])
 
-function scrollToTop() {
-  document.getElementById('indledning')?.focus({ preventScroll: true })
+function scrollToTop(event: React.MouseEvent<HTMLButtonElement>) {
+  const flame = document.querySelector<HTMLElement>('.keyboard-flame')
+  if (event.detail === 0 && flame?.getClientRects().length) {
+    flame.focus({ preventScroll: true })
+  } else {
+    document.getElementById('indledning')?.focus({ preventScroll: true })
+  }
   window.scrollTo({ top: 0, behavior: reducedMotion.matches ? 'instant' : 'smooth' })
 }
 
@@ -23,6 +28,28 @@ export default function App() {
   const reduced = useSyncExternalStore(reducedMotion.subscribe, reducedMotion.snapshot)
   const [showScrollCue, setShowScrollCue] = useState(() => window.scrollY <= 0)
   const [showBackToTop, setShowBackToTop] = useState(false)
+
+  useEffect(() => {
+    const listeners = new AbortController()
+    const options = { signal: listeners.signal, passive: true }
+    const root = document.documentElement
+    function pointerInput() {
+      root.removeAttribute('data-keyboard')
+    }
+    window.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return
+      if (/^(Tab|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|PageUp|PageDown|Home|End|Enter|Escape| )$/.test(event.key)) {
+        root.setAttribute('data-keyboard', '')
+      }
+    }, options)
+    window.addEventListener('pointerdown', pointerInput, options)
+    window.addEventListener('pointermove', pointerInput, options)
+    window.addEventListener('wheel', pointerInput, options)
+    return () => {
+      listeners.abort()
+      pointerInput()
+    }
+  }, [])
 
   const artwork = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
@@ -60,6 +87,11 @@ export default function App() {
 
   return (
     <div className={`card ${reduced ? 'still' : 'moving'} ${light ? 'lit' : 'daylight'}`}>
+      {light && (
+        <div tabIndex={0} role="group" className="keyboard-flame" aria-labelledby="flame-help">
+          <span id="flame-help">Arrows move the flame · Shift + ↑/↓ scrolls · Esc exits</span>
+        </div>
+      )}
       <Display />
       <div className="art-track">
         <div className="art-frame">
@@ -80,13 +112,12 @@ export default function App() {
           Back to top
         </button>
       )}
-      {showScrollCue && (
-        <div className="scroll-cue" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </div>
-      )}
+      <div className="scroll-cue" data-visible={showScrollCue}>
+        <span />
+        <span />
+        <span />
+        <small>Scroll or press ↓ to discover{light && ' · Tab to move the flame'}</small>
+      </div>
     </div>
   )
 }

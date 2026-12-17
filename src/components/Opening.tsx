@@ -13,7 +13,7 @@ export default function Opening() {
         <GildedIcon
           className="trinity"
           file="trinity"
-          alt="Icon of the Trinity with three angels seated around a table."
+          alt="The Holy Trinity by Andrei Rublev."
           priority
         />
         <GildedIcon className="layer opening-star" file="star" goldMask="star.webp" />

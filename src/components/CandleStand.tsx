@@ -1,3 +1,4 @@
+import { nearestWick } from '../animation/keyboardFlame'
 import { reducedMotion as motion, candlelight } from '../display'
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
@@ -108,6 +109,8 @@ export default function CandleStand() {
   const holder = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const halosRef = useRef<HTMLCanvasElement>(null)
+  const [selected, setSelected] = useState<number>()
+  const [announcement, setAnnouncement] = useState('')
   const [targets, setTargets] = useState<WickTarget[]>([])
   const [ready, setReady] = useState(false)
   const [hint, setHint] = useState<'waiting' | 'visible' | 'done'>('waiting')
@@ -376,6 +379,7 @@ export default function CandleStand() {
             if (candle.flame.visible) return
             candle.litAt = motion.matches ? -Infinity : flameTime
             ignitionEnd = candle.litAt + ignitionDuration
+            setAnnouncement(`Candle ${candle.id} lit.`)
             setHint('done')
             candle.flame.visible = true
             positionWicks()
@@ -529,6 +533,17 @@ export default function CandleStand() {
     }
   }, [])
 
+  const unlit = targets.filter(target => !target.lit)
+  const current = unlit.find(target => target.id === selected) ?? unlit[0]
+
+  function lightFocused(button: HTMLButtonElement, target: WickTarget) {
+    const rect = button.getBoundingClientRect()
+    const next = nearestWick(rect.left + rect.width / 2, rect.top + rect.height / 2)
+    target.light()
+    if (next) next.focus()
+    else holder.current?.focus({ preventScroll: true })
+  }
+
   function lightNearest(clientX: number, clientY: number) {
     const rect = holder.current!.getBoundingClientRect()
     const distance = (target: WickTarget) => Math.hypot(
@@ -541,28 +556,36 @@ export default function CandleStand() {
 
   return (
     <>
-      <div className="candles" ref={holder} data-ready={ready}>
+      <div className="candles" ref={holder} role="group" aria-label="Candle stand" tabIndex={-1} data-ready={ready}>
         <img src="./art/candles-still.webp" alt="" loading="lazy" />
         <canvas ref={canvasRef} aria-hidden="true" />
-        {ready && interactiveCandles && targets.some(target => !target.lit) && (
+        {ready && interactiveCandles && current && (
           <span className="candle-hint" data-visible={hint === 'visible'}>
             Light a candle for your loved ones
+            <span className="wick-instructions">Hover over a wick to light it. Press Esc to leave candle selection.</span>
           </span>
         )}
-        {ready && targets.map(target => !target.lit && (
+        {ready && unlit.map(target => (
           <button
             key={target.id}
             type="button"
             className="candle-wick"
+            tabIndex={current === target ? 0 : -1}
+            onFocus={() => setSelected(target.id)}
+            aria-describedby="wick-help"
             aria-label={`Light candle ${target.id}`}
             style={{ left: `${target.x}%`, top: `${target.y}%` }}
             onClick={event => {
-              if (event.detail === 0) target.light()
+              if (event.detail === 0 && event.currentTarget === document.activeElement) {
+                lightFocused(event.currentTarget, target)
+              } else if (event.detail === 0) target.light()
               else lightNearest(event.clientX, event.clientY)
             }}
           />
         ))}
       </div>
+      <span className="sr-only" id="wick-help">Use arrow keys to choose a candle, Enter or Space to light it, Shift plus Up or Down to scroll, and Escape to leave candle selection.</span>
+      <span className="sr-only" role="status">{announcement}</span>
       <canvas ref={halosRef} className="candle-halos" aria-hidden="true" hidden />
     </>
   )

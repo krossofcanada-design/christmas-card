@@ -111,6 +111,7 @@ button:focus-visible {
   outline-offset: 4px;
 }
 
+.keyboard-flame,
 .candle-hint,
 .display-trigger,
 .back-to-top {
@@ -130,10 +131,6 @@ button:focus-visible {
   z-index: 32;
   right: max(1rem, env(safe-area-inset-right));
   bottom: max(1rem, env(safe-area-inset-bottom));
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  border: 0;
 }
 
 /* Extend the touch target without enlarging the visible label. */
@@ -146,20 +143,6 @@ button:focus-visible {
   translate: 0 -50%;
 }
 
-.back-to-top::before {
-  content: '';
-  width: 0.5em;
-  height: 0.5em;
-  border-top: 1px solid currentColor;
-  border-left: 1px solid currentColor;
-  transform: translateY(25%) rotate(45deg);
-}
-
-.back-to-top:hover,
-.back-to-top:focus-visible {
-  background: #360d12;
-}
-
 /* Display panel */
 .display {
   position: fixed;
@@ -168,7 +151,8 @@ button:focus-visible {
   bottom: max(1rem, env(safe-area-inset-bottom));
 }
 
-.display-trigger {
+.display-trigger,
+.back-to-top {
   display: flex;
   align-items: center;
   gap: 0.45em;
@@ -177,7 +161,8 @@ button:focus-visible {
   box-shadow: 0 2px 5px #36150d40;
 }
 
-.display-trigger::before {
+.display-trigger::before,
+.back-to-top::before {
   content: '';
   order: 1;
   width: 0.45em;
@@ -404,6 +389,28 @@ button:focus-visible {
   color: #fff;
   pointer-events: none;
   filter: drop-shadow(0 2px 3px #302013e6);
+}
+
+.scroll-cue[data-visible='false'] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.moving .scroll-cue {
+  transition: opacity 300ms, visibility 300ms;
+}
+
+.scroll-cue small {
+  display: none;
+}
+
+[data-keyboard] .scroll-cue small {
+  display: block;
+  max-width: 92vw;
+  text-align: center;
+  margin-top: 14px;
+  font-size: 1rem;
+  text-shadow: 0 1px 3px #302013;
 }
 
 .scroll-cue span {
@@ -1040,4 +1047,51 @@ button:focus-visible {
 .daylight :is(.gilded-icon, .censer, .candles) {
   --sx: 2px !important;
   --sy: 5px !important;
+}
+
+
+.sr-only,
+:root:not([data-keyboard]) .keyboard-flame,
+.keyboard-flame:not(:focus) {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.keyboard-flame {
+  position: fixed;
+  z-index: 35;
+  top: 1rem;
+  left: 50%;
+  translate: -50% 0;
+  border: 0;
+}
+
+.wick-instructions {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .keyboard-flame { display: none; }
+}
+
+[data-keyboard] .wick-instructions {
+  display: block;
+}
+
+.candles:has(.candle-wick:focus-visible) .candle-hint {
+  opacity: 1;
+}
+
+.candle-wick:focus-visible {
+  outline: 2px solid #fff6df;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 5px #541f21;
+}
+
+body:has(.flame-cursor:not([hidden])) .candle-wick {
+  cursor: none;
 }
